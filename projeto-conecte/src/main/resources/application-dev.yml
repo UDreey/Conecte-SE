@@ -1,0 +1,3 @@
+logging:
+  level:
+    br.edu.uninassau.conectese: DEBUG

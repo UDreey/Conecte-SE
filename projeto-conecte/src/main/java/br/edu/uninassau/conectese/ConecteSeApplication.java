@@ -1,13 +1,13 @@
-package br.com.conectse.projeto_conecte;
+package br.edu.uninassau.conectese;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class ProjetoConecteApplication {
+public class ConecteSeApplication {
 
 	public static void main(String[] args) {
-		SpringApplication.run(ProjetoConecteApplication.class, args);
+		SpringApplication.run(ConecteSeApplication.class, args);
 	}
 
 }
