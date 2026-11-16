@@ -1,0 +1,224 @@
+package br.edu.uninassau.conectese.service;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.Period;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import br.edu.uninassau.conectese.dto.profile.MeResponse;
+import br.edu.uninassau.conectese.dto.profile.NeedsStepRequest;
+import br.edu.uninassau.conectese.dto.profile.ProfileStepRequest;
+import br.edu.uninassau.conectese.dto.profile.SkillsStepRequest;
+import br.edu.uninassau.conectese.exception.ApiException;
+import br.edu.uninassau.conectese.model.entity.AreaEntity;
+import br.edu.uninassau.conectese.model.entity.GoalEntity;
+import br.edu.uninassau.conectese.model.entity.SkillEntity;
+import br.edu.uninassau.conectese.model.entity.UserEntity;
+import br.edu.uninassau.conectese.model.entity.UserProfileEntity;
+import br.edu.uninassau.conectese.repository.AreaRepository;
+import br.edu.uninassau.conectese.repository.CityRepository;
+import br.edu.uninassau.conectese.repository.GoalRepository;
+import br.edu.uninassau.conectese.repository.SkillRepository;
+import br.edu.uninassau.conectese.repository.UserProfileRepository;
+import br.edu.uninassau.conectese.repository.UserRepository;
+
+@Service
+public class OnboardingServiceImpl implements OnboardingService {
+
+	private final UserRepository userRepository;
+	private final UserProfileRepository profileRepository;
+	private final CityRepository cityRepository;
+	private final AreaRepository areaRepository;
+	private final SkillRepository skillRepository;
+	private final GoalRepository goalRepository;
+	private final Clock clock;
+	private final int minimumAge;
+	private final ContentModerationService contentModerationService;
+
+	public OnboardingServiceImpl(
+			UserRepository userRepository,
+			UserProfileRepository profileRepository,
+			CityRepository cityRepository,
+			AreaRepository areaRepository,
+			SkillRepository skillRepository,
+			GoalRepository goalRepository,
+			Clock clock,
+			ContentModerationService contentModerationService,
+			@Value("${app.profile.minimum-age:50}") int minimumAge) {
+		this.userRepository = userRepository;
+		this.profileRepository = profileRepository;
+		this.cityRepository = cityRepository;
+		this.areaRepository = areaRepository;
+		this.skillRepository = skillRepository;
+		this.goalRepository = goalRepository;
+		this.clock = clock;
+		this.contentModerationService = contentModerationService;
+		this.minimumAge = minimumAge;
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public MeResponse getMe(UUID userId) {
+		return toResponse(getUser(userId));
+	}
+
+	@Override
+	@Transactional
+	public MeResponse updateProfile(UUID userId, ProfileStepRequest request) {
+		LocalDate today = LocalDate.now(clock);
+		if (Period.between(request.birthDate(), today).getYears() < minimumAge) {
+			throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "MINIMUM_AGE_NOT_MET",
+					"É necessário ter pelo menos " + minimumAge + " anos para criar um perfil.");
+		}
+		UserEntity user = getUser(userId);
+		var city = cityRepository.findById(request.cityId())
+				.orElseThrow(() -> new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,
+						"CITY_NOT_FOUND", "A cidade selecionada não foi encontrada."));
+		String displayName = request.displayName().trim();
+		String bio = trimToNull(request.bio());
+		String headline = trimToNull(request.headline());
+		contentModerationService.requireAllowed(displayName);
+		contentModerationService.requireAllowed(headline);
+		contentModerationService.requireAllowed(bio);
+		UserProfileEntity profile = profileRepository.findByUserId(userId)
+				.orElseGet(() -> new UserProfileEntity(user, displayName, request.birthDate(), city, bio));
+		profile.update(displayName, request.birthDate(), city, bio, headline);
+		profileRepository.save(profile);
+		user.advanceOnboarding((short) 2);
+		return toResponse(user);
+	}
+
+	@Override
+	@Transactional
+	public MeResponse updateSkills(UUID userId, SkillsStepRequest request) {
+		UserEntity user = getUser(userId);
+		if (user.getOnboardingStep() < 2 || profileRepository.findByUserId(userId).isEmpty()) {
+			throw new ApiException(HttpStatus.CONFLICT, "ONBOARDING_STEP_REQUIRED",
+					"Conclua primeiro a etapa do perfil.");
+		}
+
+		Set<AreaEntity> areas = findAreas(request.areaIds());
+		Set<SkillEntity> skills = findPredefinedSkills(request.skillIds());
+		Set<String> selectedNames = skills.stream()
+				.map(SkillEntity::getNormalizedName)
+				.collect(Collectors.toCollection(HashSet::new));
+		if (request.customSkills() != null) {
+			for (String value : request.customSkills()) {
+				String name = value.trim();
+				if (name.isEmpty()) {
+					continue;
+				}
+					contentModerationService.requireAllowed(name);
+				String normalizedName = name.toLowerCase(Locale.ROOT);
+				if (selectedNames.add(normalizedName)) {
+					SkillEntity skill = skillRepository.findByNormalizedName(normalizedName)
+							.orElseGet(() -> skillRepository.save(new SkillEntity(name, normalizedName, false)));
+					skills.add(skill);
+				}
+			}
+		}
+		user.updateAreasAndSkills(areas, skills);
+		user.advanceOnboarding((short) 3);
+		return toResponse(userRepository.save(user));
+	}
+
+	@Override
+	@Transactional
+	public MeResponse updateNeeds(UUID userId, NeedsStepRequest request) {
+		UserEntity user = getUser(userId);
+		if (user.getOnboardingStep() < 3 || user.getAreas().isEmpty()) {
+			throw new ApiException(HttpStatus.CONFLICT, "ONBOARDING_STEP_REQUIRED",
+					"Conclua primeiro a etapa de habilidades.");
+		}
+		Set<GoalEntity> goals = findGoals(request.goalIds());
+		UserProfileEntity profile = profileRepository.findByUserId(userId)
+				.orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "PROFILE_REQUIRED",
+						"Conclua primeiro a etapa do perfil."));
+		contentModerationService.requireAllowed(request.needsDescription());
+		profile.updateNeeds(trimToNull(request.needsDescription()));
+		user.updateGoals(goals);
+		user.advanceOnboarding((short) 4);
+		userRepository.save(user);
+		return toResponse(user);
+	}
+
+	private Set<AreaEntity> findAreas(java.util.List<Long> ids) {
+		Set<Long> distinctIds = new HashSet<>(ids);
+		Set<AreaEntity> result = new HashSet<>(areaRepository.findAllById(distinctIds));
+		if (result.size() != distinctIds.size()) {
+			throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "AREA_NOT_FOUND",
+					"Uma ou mais áreas selecionadas não foram encontradas.");
+		}
+		return result;
+	}
+
+	private Set<SkillEntity> findPredefinedSkills(java.util.List<Long> ids) {
+		if (ids == null || ids.isEmpty()) {
+			return new HashSet<>();
+		}
+		Set<Long> distinctIds = new HashSet<>(ids);
+		Set<SkillEntity> result = new HashSet<>(skillRepository.findAllById(distinctIds));
+		if (result.size() != distinctIds.size()) {
+			throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "SKILL_NOT_FOUND",
+					"Uma ou mais habilidades selecionadas não foram encontradas.");
+		}
+		return result;
+	}
+
+	private Set<GoalEntity> findGoals(java.util.List<Long> ids) {
+		Set<Long> distinctIds = new HashSet<>(ids);
+		Set<GoalEntity> result = new HashSet<>(goalRepository.findAllById(distinctIds));
+		if (result.size() != distinctIds.size()) {
+			throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "GOAL_NOT_FOUND",
+					"Um ou mais objetivos selecionados não foram encontrados.");
+		}
+		return result;
+	}
+
+	private UserEntity getUser(UUID userId) {
+		return userRepository.findByIdAndDeletedAtIsNull(userId)
+				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "USER_NOT_FOUND",
+						"Usuário não encontrado."));
+	}
+
+	private MeResponse toResponse(UserEntity user) {
+		var profileData = profileRepository.findByUserId(user.getId())
+				.map(profile -> new MeResponse.Profile(
+						profile.getDisplayName(),
+						profile.getBirthDate(),
+						profile.getCity().getId(),
+						profile.getCity().getName(),
+						profile.getCity().getState().getCode(),
+						profile.getHeadline(),
+						profile.getBio(),
+						profile.getPhotoPath(),
+						profile.getNeedsDescription()))
+				.orElse(null);
+		return new MeResponse(
+				user.getId(),
+				user.getFullName(),
+				user.getEmail(),
+				user.getOnboardingStep(),
+				user.isOnboardingCompleted(),
+				user.getTermsVersion(),
+				profileData,
+				user.getAreas().stream().map(AreaEntity::getName).sorted().toList(),
+				user.getSkills().stream().map(SkillEntity::getName).sorted().toList(),
+				user.getGoals().stream().map(GoalEntity::getName).sorted().toList());
+	}
+
+	private String trimToNull(String value) {
+		if (value == null || value.isBlank()) {
+			return null;
+		}
+		return value.trim();
+	}
+}
