@@ -18,6 +18,7 @@ import br.edu.uninassau.conectese.dto.recommendation.UserPageResponse;
 import br.edu.uninassau.conectese.dto.profile.PublicProfileResponse;
 import br.edu.uninassau.conectese.exception.ApiException;
 import br.edu.uninassau.conectese.model.entity.UserEntity;
+import br.edu.uninassau.conectese.model.enums.UserRole;
 import br.edu.uninassau.conectese.repository.ConnectionRepository;
 import br.edu.uninassau.conectese.repository.ExperienceRepository;
 import br.edu.uninassau.conectese.repository.FavoriteRepository;
@@ -70,6 +71,7 @@ public class DiscoveryServiceImpl implements DiscoveryService {
 			throw new ApiException(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "Perfil não encontrado.");
 		}
 		UserEntity viewer = getUser(viewerId);
+		requireRole(viewer, UserRole.CLIENTE, "Somente clientes podem descobrir profissionais.");
 		UserEntity target = getDiscoverableUser(viewerId, targetId);
 		return toCard(viewer, target, favoriteRepository.existsByOwner_IdAndTarget_Id(viewerId, targetId));
 	}
@@ -81,6 +83,7 @@ public class DiscoveryServiceImpl implements DiscoveryService {
 			throw new ApiException(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "Perfil não encontrado.");
 		}
 		UserEntity viewer = getUser(viewerId);
+		requireRole(viewer, UserRole.CLIENTE, "Somente clientes podem descobrir profissionais.");
 		UserEntity target = getDiscoverableUser(viewerId, targetId);
 		var profile = target.getProfile();
 		CompatibilityResult compatibility = compatibilityCalculator.calculate(viewer, target);
@@ -96,6 +99,7 @@ public class DiscoveryServiceImpl implements DiscoveryService {
 		boolean online = seen != null && seen.isAfter(clock.instant().minusSeconds(300));
 		return new PublicProfileResponse(
 				target.getId(),
+				target.getRole(),
 				profile.getDisplayName(),
 				profile.getHeadline(),
 				profile.getCity().getName(),
@@ -116,8 +120,10 @@ public class DiscoveryServiceImpl implements DiscoveryService {
 	@Transactional(readOnly = true)
 	public List<UserCardResponse> favorites(UUID viewerId) {
 		UserEntity viewer = getUser(viewerId);
+		requireRole(viewer, UserRole.CLIENTE, "Somente clientes podem consultar profissionais favoritos.");
 		Set<UUID> favoriteIds = favoriteRepository.findTargetIdsByOwnerId(viewerId);
-		return userRepository.findAllById(favoriteIds).stream()
+		return userRepository.findProfilesForDiscovery(viewerId, UserRole.PROFISSIONAL).stream()
+				.filter(user -> favoriteIds.contains(user.getId()))
 				.filter(user -> user.getDeletedAt() == null && user.isOnboardingCompleted())
 				.map(user -> toCard(viewer, user, true))
 				.sorted(Comparator.comparingInt(UserCardResponse::compatibility).reversed())
@@ -143,8 +149,10 @@ public class DiscoveryServiceImpl implements DiscoveryService {
 					"A compatibilidade mínima deve estar entre 0 e 100.");
 		}
 		UserEntity viewer = getUser(viewerId);
+		requireRole(viewer, UserRole.CLIENTE, "Somente clientes podem descobrir profissionais.");
 		Set<UUID> favoriteIds = favoriteRepository.findTargetIdsByOwnerId(viewerId);
-		List<ScoredCard> matches = userRepository.findProfilesForDiscovery(viewerId).stream()
+		List<ScoredCard> matches = userRepository
+				.findProfilesForDiscovery(viewerId, UserRole.PROFISSIONAL).stream()
 				.filter(user -> matches(user, query, areaId, skillId, cityId))
 				.map(user -> new ScoredCard(
 						toCard(viewer, user, favoriteIds.contains(user.getId())), user.getCreatedAt()))
@@ -194,6 +202,7 @@ public class DiscoveryServiceImpl implements DiscoveryService {
 		var profile = target.getProfile();
 		return new UserCardResponse(
 				target.getId(),
+				target.getRole(),
 				profile.getDisplayName(),
 				profile.getHeadline(),
 				profile.getCity().getName(),
@@ -210,10 +219,16 @@ public class DiscoveryServiceImpl implements DiscoveryService {
 	}
 
 	private UserEntity getDiscoverableUser(UUID viewerId, UUID targetId) {
-		return userRepository.findProfilesForDiscovery(viewerId).stream()
+		return userRepository.findProfilesForDiscovery(viewerId, UserRole.PROFISSIONAL).stream()
 				.filter(user -> user.getId().equals(targetId))
 				.findFirst()
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "Perfil não encontrado."));
+	}
+
+	private void requireRole(UserEntity user, UserRole role, String message) {
+		if (user.getRole() != role) {
+			throw new ApiException(HttpStatus.FORBIDDEN, "ROLE_ACTION_FORBIDDEN", message);
+		}
 	}
 
 	private String normalizeQuery(String query) {

@@ -11,12 +11,15 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import br.edu.uninassau.conectese.model.enums.UserRole;
 
 @Entity
 @Table(name = "users")
@@ -34,6 +37,10 @@ public class UserEntity {
 
 	@Column(name = "password_hash", nullable = false, length = 100)
 	private String passwordHash;
+
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false, length = 16, updatable = false)
+	private UserRole role;
 
 	@Column(name = "onboarding_step", nullable = false)
 	private short onboardingStep = 1;
@@ -83,10 +90,17 @@ public class UserEntity {
 	protected UserEntity() {
 	}
 
-	public UserEntity(String fullName, String email, String passwordHash, Instant termsAcceptedAt, String termsVersion) {
+	public UserEntity(
+			String fullName,
+			String email,
+			String passwordHash,
+			UserRole role,
+			Instant termsAcceptedAt,
+			String termsVersion) {
 		this.fullName = fullName;
 		this.email = email.toLowerCase(java.util.Locale.ROOT);
 		this.passwordHash = passwordHash;
+		this.role = role;
 		this.termsAcceptedAt = termsAcceptedAt;
 		this.termsVersion = termsVersion;
 		this.createdAt = Instant.now();
@@ -121,6 +135,10 @@ public class UserEntity {
 
 	public String getPasswordHash() {
 		return passwordHash;
+	}
+
+	public UserRole getRole() {
+		return role;
 	}
 
 	public short getOnboardingStep() {

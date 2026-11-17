@@ -2,6 +2,7 @@ package br.edu.uninassau.conectese.controller;
 
 import java.util.UUID;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -16,6 +17,7 @@ import br.edu.uninassau.conectese.service.DiscoveryService;
 
 @RestController
 @RequestMapping("/api/v1")
+@SecurityRequirement(name = "bearerAuth")
 public class DiscoveryController {
 
 	private final DiscoveryService discoveryService;

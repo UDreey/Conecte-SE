@@ -62,6 +62,7 @@ public class AuthServiceImpl implements AuthService {
 				request.fullName().trim(),
 				email,
 				passwordEncoder.encode(request.password()),
+				request.role(),
 				clock.instant(),
 				request.termsVersion().trim());
 		userRepository.save(user);
@@ -126,6 +127,7 @@ public class AuthServiceImpl implements AuthService {
 				"Bearer",
 				jwtService.getAccessTokenValiditySeconds(),
 				user.getId(),
+				user.getRole(),
 				user.getOnboardingStep(),
 				user.isOnboardingCompleted());
 	}

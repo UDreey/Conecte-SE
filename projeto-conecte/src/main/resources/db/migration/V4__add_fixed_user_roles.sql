@@ -1,0 +1,8 @@
+ALTER TABLE users ADD COLUMN role VARCHAR(16);
+
+UPDATE users
+SET role = 'PROFISSIONAL';
+
+ALTER TABLE users
+    ALTER COLUMN role SET NOT NULL,
+    ADD CONSTRAINT chk_users_role CHECK (role IN ('PROFISSIONAL', 'CLIENTE'));

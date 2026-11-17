@@ -6,7 +6,9 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import br.edu.uninassau.conectese.model.enums.UserRole;
 
 public record RegisterRequest(
 		@NotBlank @Size(max = 160) String fullName,
@@ -14,7 +16,8 @@ public record RegisterRequest(
 		@NotBlank @Size(min = 8, max = 72) String password,
 		@NotBlank String passwordConfirmation,
 		@AssertTrue(message = "É necessário aceitar os termos e a política de privacidade.") boolean termsAccepted,
-		@NotBlank @Size(max = 40) String termsVersion) {
+		@NotBlank @Size(max = 40) String termsVersion,
+		@NotNull UserRole role) {
 
 	@JsonIgnore
 	@AssertTrue(message = "A confirmação da senha não corresponde.")

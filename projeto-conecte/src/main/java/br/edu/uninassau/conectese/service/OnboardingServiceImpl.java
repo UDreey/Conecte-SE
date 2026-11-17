@@ -23,6 +23,7 @@ import br.edu.uninassau.conectese.model.entity.GoalEntity;
 import br.edu.uninassau.conectese.model.entity.SkillEntity;
 import br.edu.uninassau.conectese.model.entity.UserEntity;
 import br.edu.uninassau.conectese.model.entity.UserProfileEntity;
+import br.edu.uninassau.conectese.model.enums.UserRole;
 import br.edu.uninassau.conectese.repository.AreaRepository;
 import br.edu.uninassau.conectese.repository.CityRepository;
 import br.edu.uninassau.conectese.repository.GoalRepository;
@@ -100,6 +101,7 @@ public class OnboardingServiceImpl implements OnboardingService {
 	@Transactional
 	public MeResponse updateSkills(UUID userId, SkillsStepRequest request) {
 		UserEntity user = getUser(userId);
+		requireRole(user, UserRole.PROFISSIONAL, "Somente profissionais podem cadastrar habilidades oferecidas.");
 		if (user.getOnboardingStep() < 2 || profileRepository.findByUserId(userId).isEmpty()) {
 			throw new ApiException(HttpStatus.CONFLICT, "ONBOARDING_STEP_REQUIRED",
 					"Conclua primeiro a etapa do perfil.");
@@ -126,7 +128,7 @@ public class OnboardingServiceImpl implements OnboardingService {
 			}
 		}
 		user.updateAreasAndSkills(areas, skills);
-		user.advanceOnboarding((short) 3);
+		user.advanceOnboarding((short) 4);
 		return toResponse(userRepository.save(user));
 	}
 
@@ -134,9 +136,10 @@ public class OnboardingServiceImpl implements OnboardingService {
 	@Transactional
 	public MeResponse updateNeeds(UUID userId, NeedsStepRequest request) {
 		UserEntity user = getUser(userId);
-		if (user.getOnboardingStep() < 3 || user.getAreas().isEmpty()) {
+		requireRole(user, UserRole.CLIENTE, "Somente clientes podem cadastrar objetivos de aprendizagem.");
+		if (user.getOnboardingStep() < 2 || profileRepository.findByUserId(userId).isEmpty()) {
 			throw new ApiException(HttpStatus.CONFLICT, "ONBOARDING_STEP_REQUIRED",
-					"Conclua primeiro a etapa de habilidades.");
+					"Conclua primeiro a etapa do perfil.");
 		}
 		Set<GoalEntity> goals = findGoals(request.goalIds());
 		UserProfileEntity profile = profileRepository.findByUserId(userId)
@@ -206,6 +209,7 @@ public class OnboardingServiceImpl implements OnboardingService {
 				user.getId(),
 				user.getFullName(),
 				user.getEmail(),
+				user.getRole(),
 				user.getOnboardingStep(),
 				user.isOnboardingCompleted(),
 				user.getTermsVersion(),
@@ -213,6 +217,12 @@ public class OnboardingServiceImpl implements OnboardingService {
 				user.getAreas().stream().map(AreaEntity::getName).sorted().toList(),
 				user.getSkills().stream().map(SkillEntity::getName).sorted().toList(),
 				user.getGoals().stream().map(GoalEntity::getName).sorted().toList());
+	}
+
+	private void requireRole(UserEntity user, UserRole role, String message) {
+		if (user.getRole() != role) {
+			throw new ApiException(HttpStatus.FORBIDDEN, "ROLE_ACTION_FORBIDDEN", message);
+		}
 	}
 
 	private String trimToNull(String value) {

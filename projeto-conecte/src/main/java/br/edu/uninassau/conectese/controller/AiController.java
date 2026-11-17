@@ -2,6 +2,7 @@ package br.edu.uninassau.conectese.controller;
 
 import java.util.UUID;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,6 +19,7 @@ import br.edu.uninassau.conectese.service.AiService;
 
 @RestController
 @RequestMapping("/api/v1/ai")
+@SecurityRequirement(name = "bearerAuth")
 public class AiController {
 
 	private final AiService aiService;

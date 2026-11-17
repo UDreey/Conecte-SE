@@ -3,6 +3,7 @@ package br.edu.uninassau.conectese.controller;
 import java.util.List;
 import java.util.UUID;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,6 +24,7 @@ import br.edu.uninassau.conectese.service.ConnectionService;
 
 @RestController
 @RequestMapping("/api/v1/connections")
+@SecurityRequirement(name = "bearerAuth")
 public class ConnectionsController {
 
 	private final ConnectionService connectionService;

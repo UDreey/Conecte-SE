@@ -24,6 +24,7 @@ import br.edu.uninassau.conectese.dto.recommendation.CompatibilityResult;
 import br.edu.uninassau.conectese.model.entity.AiInteractionEntity;
 import br.edu.uninassau.conectese.model.entity.UserEntity;
 import br.edu.uninassau.conectese.model.entity.UserProfileEntity;
+import br.edu.uninassau.conectese.model.enums.UserRole;
 import br.edu.uninassau.conectese.repository.AiInteractionRepository;
 import br.edu.uninassau.conectese.repository.UserRepository;
 
@@ -35,10 +36,13 @@ class AiServiceImplTest {
 		UUID targetId = UUID.randomUUID();
 		UserEntity viewer = user(viewerId, "Maria");
 		UserEntity target = user(targetId, "Ana");
+		when(viewer.getRole()).thenReturn(UserRole.CLIENTE);
+		when(target.getRole()).thenReturn(UserRole.PROFISSIONAL);
 		UserRepository userRepository = mock(UserRepository.class);
 		when(userRepository.findByIdAndDeletedAtIsNull(viewerId))
 				.thenReturn(Optional.of(viewer));
-		when(userRepository.findProfilesForDiscovery(viewerId)).thenReturn(List.of(target));
+		when(userRepository.findProfilesForDiscovery(viewerId, UserRole.PROFISSIONAL))
+				.thenReturn(List.of(target));
 		AiClient aiClient = mock(AiClient.class);
 		when(aiClient.complete(any(), any())).thenThrow(new AiProviderException("provider unavailable"));
 		AiInteractionRepository interactionRepository = mock(AiInteractionRepository.class);

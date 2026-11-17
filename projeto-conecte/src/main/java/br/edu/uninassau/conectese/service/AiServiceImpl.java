@@ -24,6 +24,7 @@ import br.edu.uninassau.conectese.dto.recommendation.CompatibilityResult;
 import br.edu.uninassau.conectese.exception.ApiException;
 import br.edu.uninassau.conectese.model.entity.AiInteractionEntity;
 import br.edu.uninassau.conectese.model.entity.UserEntity;
+import br.edu.uninassau.conectese.model.enums.UserRole;
 import br.edu.uninassau.conectese.repository.AiInteractionRepository;
 import br.edu.uninassau.conectese.repository.UserRepository;
 
@@ -67,7 +68,7 @@ public class AiServiceImpl implements AiService {
 	@Transactional
 	public CompatibilityExplanationResponse explainCompatibility(UUID userId, UUID targetUserId) {
 		UserEntity viewer = getUser(userId);
-		UserEntity target = getTarget(userId, targetUserId);
+		UserEntity target = getTarget(viewer, targetUserId);
 		rateLimiter.checkAndRecord(userId);
 		CompatibilityResult compatibility = compatibilityCalculator.calculate(viewer, target);
 		String input = profileFacts("Pessoa 1", viewer) + "\n" + profileFacts("Pessoa 2", target)
@@ -86,7 +87,7 @@ public class AiServiceImpl implements AiService {
 	@Transactional
 	public ConnectionMessageSuggestionResponse suggestConnectionMessages(UUID userId, UUID targetUserId) {
 		UserEntity viewer = getUser(userId);
-		UserEntity target = getTarget(userId, targetUserId);
+		UserEntity target = getTarget(viewer, targetUserId);
 		rateLimiter.checkAndRecord(userId);
 		CompatibilityResult compatibility = compatibilityCalculator.calculate(viewer, target);
 		String input = profileFacts("Pessoa que inicia a conversa", viewer) + "\n"
@@ -171,12 +172,16 @@ public class AiServiceImpl implements AiService {
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "Usuário não encontrado."));
 	}
 
-	private UserEntity getTarget(UUID viewerId, UUID targetUserId) {
-		if (viewerId.equals(targetUserId)) {
+	private UserEntity getTarget(UserEntity viewer, UUID targetUserId) {
+		if (viewer.getRole() != UserRole.CLIENTE) {
+			throw new ApiException(HttpStatus.FORBIDDEN, "ROLE_ACTION_FORBIDDEN",
+					"Somente clientes podem consultar profissionais.");
+		}
+		if (viewer.getId().equals(targetUserId)) {
 			throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "SELF_AI_REQUEST",
 					"Escolha outra pessoa para gerar esta sugestão.");
 		}
-		return userRepository.findProfilesForDiscovery(viewerId).stream()
+		return userRepository.findProfilesForDiscovery(viewer.getId(), UserRole.PROFISSIONAL).stream()
 				.filter(user -> user.getId().equals(targetUserId))
 				.findFirst()
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "Perfil não encontrado."));

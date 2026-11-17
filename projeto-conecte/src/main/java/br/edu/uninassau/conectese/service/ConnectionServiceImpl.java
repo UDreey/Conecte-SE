@@ -14,6 +14,7 @@ import br.edu.uninassau.conectese.exception.ApiException;
 import br.edu.uninassau.conectese.model.entity.ConnectionEntity;
 import br.edu.uninassau.conectese.model.entity.UserEntity;
 import br.edu.uninassau.conectese.model.enums.ConnectionStatus;
+import br.edu.uninassau.conectese.model.enums.UserRole;
 import br.edu.uninassau.conectese.repository.ConnectionRepository;
 import br.edu.uninassau.conectese.repository.UserRepository;
 
@@ -44,7 +45,8 @@ public class ConnectionServiceImpl implements ConnectionService {
 					"Não é possível enviar uma solicitação para si mesmo.");
 		}
 		UserEntity requester = getActiveUser(requesterId);
-		UserEntity receiver = userRepository.findProfilesForDiscovery(requesterId).stream()
+		requireRole(requester, UserRole.CLIENTE, "Somente clientes podem solicitar conexão com profissionais.");
+		UserEntity receiver = userRepository.findProfilesForDiscovery(requesterId, UserRole.PROFISSIONAL).stream()
 				.filter(user -> user.getId().equals(request.targetUserId()))
 				.findFirst()
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "USER_NOT_FOUND",
@@ -72,6 +74,8 @@ public class ConnectionServiceImpl implements ConnectionService {
 		ConnectionEntity connection = getConnection(connectionId);
 		requirePending(connection);
 		requireReceiver(userId, connection);
+		requireRole(connection.getReceiver(), UserRole.PROFISSIONAL,
+				"Somente profissionais podem aceitar solicitações de conexão.");
 		connection.accept(clock.instant());
 		return response(connection, userId);
 	}
@@ -82,6 +86,8 @@ public class ConnectionServiceImpl implements ConnectionService {
 		ConnectionEntity connection = getConnection(connectionId);
 		requirePending(connection);
 		requireReceiver(userId, connection);
+		requireRole(connection.getReceiver(), UserRole.PROFISSIONAL,
+				"Somente profissionais podem responder às solicitações de conexão.");
 		connection.reject(clock.instant());
 		return response(connection, userId);
 	}
@@ -89,6 +95,7 @@ public class ConnectionServiceImpl implements ConnectionService {
 	@Override
 	@Transactional
 	public ConnectionResponse cancel(UUID userId, UUID connectionId) {
+		requireRole(getActiveUser(userId), UserRole.CLIENTE, "Somente clientes podem cancelar solicitações.");
 		ConnectionEntity connection = getConnection(connectionId);
 		requirePending(connection);
 		if (!connection.getRequester().getId().equals(userId)) {
@@ -131,6 +138,9 @@ public class ConnectionServiceImpl implements ConnectionService {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_DIRECTION",
 					"Direção deve ser 'received' ou 'sent'.");
 		}
+		UserRole requiredRole = "received".equals(direction) ? UserRole.PROFISSIONAL : UserRole.CLIENTE;
+		requireRole(getActiveUser(userId), requiredRole,
+				"Profissionais consultam solicitações recebidas; clientes consultam as enviadas.");
 		return connectionRepository.findForUser(userId, ConnectionStatus.PENDENTE).stream()
 				.filter(connection -> "received".equals(direction)
 						? connection.getReceiver().getId().equals(userId)
@@ -150,6 +160,12 @@ public class ConnectionServiceImpl implements ConnectionService {
 		if (!connection.getReceiver().getId().equals(userId)) {
 			throw new ApiException(HttpStatus.FORBIDDEN, "CONNECTION_ACTION_FORBIDDEN",
 					"Somente quem recebeu a solicitação pode responder.");
+		}
+	}
+
+	private void requireRole(UserEntity user, UserRole role, String message) {
+		if (user.getRole() != role) {
+			throw new ApiException(HttpStatus.FORBIDDEN, "ROLE_ACTION_FORBIDDEN", message);
 		}
 	}
 
@@ -176,6 +192,7 @@ public class ConnectionServiceImpl implements ConnectionService {
 				connection.getCreatedAt(),
 				new ConnectionPersonResponse(
 						other.getId(),
+						other.getRole(),
 						profile.getDisplayName(),
 						profile.getHeadline(),
 						profile.getCity().getName(),

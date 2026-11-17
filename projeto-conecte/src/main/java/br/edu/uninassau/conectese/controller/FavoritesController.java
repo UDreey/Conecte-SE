@@ -3,6 +3,7 @@ package br.edu.uninassau.conectese.controller;
 import java.util.List;
 import java.util.UUID;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -18,6 +19,7 @@ import br.edu.uninassau.conectese.service.FavoriteService;
 
 @RestController
 @RequestMapping("/api/v1/favorites")
+@SecurityRequirement(name = "bearerAuth")
 public class FavoritesController {
 
 	private final FavoriteService favoriteService;
