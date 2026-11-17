@@ -20,15 +20,7 @@ Set-Location .\projeto-conecte
 .\mvnw.cmd spring-boot:run
 ```
 
-Para executar com Docker Compose:
-
-```powershell
-Set-Location .\projeto-conecte
-Copy-Item .env.example .env
-docker compose up --build
-```
-
-Os testes podem ser executados com `.\mvnw.cmd test`. Testes PostgreSQL com Testcontainers são ignorados se o Docker não estiver disponível.
+Execute os testes com `.\mvnw.cmd test`. Eles não exigem Docker; a suíte não faz integração com um PostgreSQL real.
 
 ## API
 
