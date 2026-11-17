@@ -1,0 +1,3 @@
+logging:
+  level:
+    br.com.conectse.projeto_conecte: DEBUG
