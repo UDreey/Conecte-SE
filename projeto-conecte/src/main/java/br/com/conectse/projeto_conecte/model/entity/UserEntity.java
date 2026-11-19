@@ -19,6 +19,7 @@ import jakarta.persistence.ManyToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import br.com.conectse.projeto_conecte.model.enums.UserRole;
 
 @Entity
@@ -66,6 +67,9 @@ public class UserEntity {
 	@Column(name = "updated_at", nullable = false)
 	private Instant updatedAt;
 
+	@Version
+	private long version;
+
 	@OneToOne(mappedBy = "user", fetch = FetchType.LAZY)
 	private UserProfileEntity profile;
 
@@ -110,6 +114,17 @@ public class UserEntity {
 	public void updateAreasAndSkills(Set<AreaEntity> areas, Set<SkillEntity> skills) {
 		this.areas = new HashSet<>(areas);
 		this.skills = new HashSet<>(skills);
+	}
+
+	public void markSeen(Instant instant) {
+		this.lastSeenAt = instant;
+	}
+
+	public void delete(Instant instant) {
+		this.deletedAt = instant;
+		this.fullName = "Conta excluída";
+		this.email = "deleted+" + id + "@deleted.invalid";
+		this.passwordHash = "{deleted}";
 	}
 
 	public void updateGoals(Set<GoalEntity> goals) {

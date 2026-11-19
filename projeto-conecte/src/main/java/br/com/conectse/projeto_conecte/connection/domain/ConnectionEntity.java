@@ -16,6 +16,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 @Entity
 @Table(name = "connections")
@@ -45,6 +46,9 @@ public class ConnectionEntity {
 
 	@Column(name = "responded_at")
 	private Instant respondedAt;
+
+	@Version
+	private long version;
 
 	protected ConnectionEntity() {
 	}

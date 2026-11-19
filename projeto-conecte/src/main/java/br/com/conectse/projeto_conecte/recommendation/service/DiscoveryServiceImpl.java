@@ -10,6 +10,8 @@ import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import br.com.conectse.projeto_conecte.recommendation.dto.CompatibilityResult;
@@ -151,20 +153,22 @@ public class DiscoveryServiceImpl implements DiscoveryService {
 		UserEntity viewer = getUser(viewerId);
 		requireRole(viewer, UserRole.CLIENTE, "Somente clientes podem descobrir profissionais.");
 		Set<UUID> favoriteIds = favoriteRepository.findTargetIdsByOwnerId(viewerId);
-		List<ScoredCard> matches = userRepository
-				.findProfilesForDiscovery(viewerId, UserRole.PROFISSIONAL).stream()
-				.filter(user -> matches(user, query, areaId, skillId, cityId))
+		Sort sortOrder = "recent".equals(sort)
+				? Sort.by(Sort.Direction.DESC, "createdAt")
+				: Sort.unsorted();
+		var result = userRepository.findDiscoveryPage(
+				viewerId, UserRole.PROFISSIONAL, query == null ? "" : query, areaId, skillId, cityId,
+				PageRequest.of(page, size, sortOrder));
+		List<ScoredCard> matches = result.getContent().stream()
 				.map(user -> new ScoredCard(
 						toCard(viewer, user, favoriteIds.contains(user.getId())), user.getCreatedAt()))
 				.filter(candidate -> minCompatibility == null
 						|| candidate.card().compatibility() >= minCompatibility)
-				.sorted(order(sort))
+				.sorted("compatibility".equals(sort) ? order(sort) : Comparator.comparing(ScoredCard::createdAt).reversed())
 				.toList();
-		int first = Math.min(page * size, matches.size());
-		int last = Math.min(first + size, matches.size());
 		return new UserPageResponse(
-				matches.subList(first, last).stream().map(ScoredCard::card).toList(),
-				matches.size(), page, size, clock.instant());
+				matches.stream().map(ScoredCard::card).toList(),
+				result.getTotalElements(), page, size, clock.instant());
 	}
 
 	private Comparator<ScoredCard> order(String sort) {
@@ -219,9 +223,8 @@ public class DiscoveryServiceImpl implements DiscoveryService {
 	}
 
 	private UserEntity getDiscoverableUser(UUID viewerId, UUID targetId) {
-		return userRepository.findProfilesForDiscovery(viewerId, UserRole.PROFISSIONAL).stream()
-				.filter(user -> user.getId().equals(targetId))
-				.findFirst()
+		return userRepository.findByIdAndRoleAndDeletedAtIsNull(targetId, UserRole.PROFISSIONAL)
+				.filter(user -> user.isOnboardingCompleted())
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "Perfil não encontrado."));
 	}
 

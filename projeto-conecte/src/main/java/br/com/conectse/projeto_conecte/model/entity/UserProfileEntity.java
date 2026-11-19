@@ -69,6 +69,10 @@ public class UserProfileEntity {
 		this.needsDescription = needsDescription;
 	}
 
+	public void updatePhotoPath(String photoPath) {
+		this.photoPath = photoPath;
+	}
+
 	public java.util.UUID getUserId() {
 		return userId;
 	}

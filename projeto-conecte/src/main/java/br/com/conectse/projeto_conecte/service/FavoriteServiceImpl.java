@@ -42,9 +42,11 @@ public class FavoriteServiceImpl implements FavoriteService {
 					"Não é possível favoritar o próprio perfil.");
 		}
 		var owner = getClient(ownerId);
-		var target = userRepository.findProfilesForDiscovery(ownerId, UserRole.PROFISSIONAL).stream()
-				.filter(user -> user.getId().equals(targetId))
-				.findFirst()
+		var target = userRepository.findByIdAndRoleAndDeletedAtIsNull(targetId, UserRole.PROFISSIONAL)
+				.filter(UserEntity::isOnboardingCompleted)
+				.or(() -> userRepository.findProfilesForDiscovery(ownerId, UserRole.PROFISSIONAL).stream()
+						.filter(user -> user.getId().equals(targetId))
+						.findFirst())
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "Perfil não encontrado."));
 		if (!favoriteRepository.existsByOwner_IdAndTarget_Id(ownerId, targetId)) {
 			favoriteRepository.save(new FavoriteEntity(owner, target, clock.instant()));

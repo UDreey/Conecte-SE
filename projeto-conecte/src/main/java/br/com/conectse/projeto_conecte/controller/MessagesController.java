@@ -1,6 +1,5 @@
 package br.com.conectse.projeto_conecte.controller;
 
-import java.util.List;
 import java.util.UUID;
 
 import jakarta.validation.Valid;
@@ -16,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import br.com.conectse.projeto_conecte.dto.message.ConversationResponse;
+import br.com.conectse.projeto_conecte.dto.message.ConversationPageResponse;
 import br.com.conectse.projeto_conecte.dto.message.MessagePageResponse;
 import br.com.conectse.projeto_conecte.dto.message.MessageResponse;
 import br.com.conectse.projeto_conecte.dto.message.OpenConversationRequest;
@@ -34,7 +34,7 @@ public class MessagesController {
 	}
 
 	@GetMapping("/conversations")
-	public List<ConversationResponse> conversations(
+	public ConversationPageResponse conversations(
 			@AuthenticationPrincipal AuthenticatedUser user,
 			@RequestParam(required = false) Boolean unread,
 			@RequestParam(required = false) String q,

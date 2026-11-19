@@ -5,7 +5,7 @@
             "name": "Spring Boot-ProjetoConecteApplication<projeto-conecte>",
             "request": "launch",
             "cwd": "${workspaceFolder}",
-            "mainClass": "br.com.conectse.projeto_conecte.ProjetoConecteApplication",
+            "mainClass": "br.com.conectse.projeto_conecte.ConecteSeApplication",
             "projectName": "projeto-conecte",
             "args": "",
             "envFile": "${workspaceFolder}/.env"

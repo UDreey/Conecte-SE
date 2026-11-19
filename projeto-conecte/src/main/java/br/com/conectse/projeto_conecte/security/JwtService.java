@@ -64,9 +64,18 @@ public class JwtService {
 			throw new IllegalArgumentException("JWT_SECRET deve ser definido.");
 		}
 		try {
-			return Decoders.BASE64.decode(secret);
+			byte[] decoded = Decoders.BASE64.decode(secret);
+			if (decoded.length >= 32) {
+				return decoded;
+			}
 		} catch (io.jsonwebtoken.io.DecodingException exception) {
-			return secret.getBytes(StandardCharsets.UTF_8);
+			// Usa o texto como chave quando não estiver em Base64.
 		}
+		byte[] raw = secret.getBytes(StandardCharsets.UTF_8);
+		if (raw.length < 32) {
+			throw new IllegalArgumentException(
+					"JWT_SECRET deve ter pelo menos 32 bytes (256 bits), em texto ou Base64.");
+		}
+		return raw;
 	}
 }

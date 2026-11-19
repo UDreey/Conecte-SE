@@ -1,6 +1,5 @@
 package br.com.conectse.projeto_conecte.connection.controller;
 
-import java.util.List;
 import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -19,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import br.com.conectse.projeto_conecte.connection.dto.ConnectionRequest;
 import br.com.conectse.projeto_conecte.connection.dto.ConnectionResponse;
+import br.com.conectse.projeto_conecte.connection.dto.ConnectionPageResponse;
 import br.com.conectse.projeto_conecte.security.AuthenticatedUser;
 import br.com.conectse.projeto_conecte.connection.service.ConnectionService;
 
@@ -56,15 +56,20 @@ public class ConnectionsController {
 	}
 
 	@GetMapping
-	public List<ConnectionResponse> connections(@AuthenticationPrincipal AuthenticatedUser user) {
-		return connectionService.connections(user.id());
+	public ConnectionPageResponse connections(
+			@AuthenticationPrincipal AuthenticatedUser user,
+			@RequestParam(defaultValue = "0") int page,
+			@RequestParam(defaultValue = "20") int size) {
+		return connectionService.connections(user.id(), page, size);
 	}
 
 	@GetMapping("/requests")
-	public List<ConnectionResponse> requests(
+	public ConnectionPageResponse requests(
 			@AuthenticationPrincipal AuthenticatedUser user,
-			@RequestParam String direction) {
-		return connectionService.requests(user.id(), direction);
+			@RequestParam String direction,
+			@RequestParam(defaultValue = "0") int page,
+			@RequestParam(defaultValue = "20") int size) {
+		return connectionService.requests(user.id(), direction, page, size);
 	}
 
 	@DeleteMapping("/{id}")

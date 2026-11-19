@@ -1,16 +1,18 @@
 package br.com.conectse.projeto_conecte.connection.service;
 
 import java.time.Clock;
-import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import br.com.conectse.projeto_conecte.service.ContentModerationService;
 import br.com.conectse.projeto_conecte.connection.dto.ConnectionPersonResponse;
 import br.com.conectse.projeto_conecte.connection.dto.ConnectionRequest;
 import br.com.conectse.projeto_conecte.connection.dto.ConnectionResponse;
+import br.com.conectse.projeto_conecte.connection.dto.ConnectionPageResponse;
 import br.com.conectse.projeto_conecte.exception.ApiException;
 import br.com.conectse.projeto_conecte.connection.domain.ConnectionEntity;
 import br.com.conectse.projeto_conecte.model.entity.UserEntity;
@@ -47,9 +49,12 @@ public class ConnectionServiceImpl implements ConnectionService {
 		}
 		UserEntity requester = getActiveUser(requesterId);
 		requireRole(requester, UserRole.CLIENTE, "Somente clientes podem solicitar conexão com profissionais.");
-		UserEntity receiver = userRepository.findProfilesForDiscovery(requesterId, UserRole.PROFISSIONAL).stream()
-				.filter(user -> user.getId().equals(request.targetUserId()))
-				.findFirst()
+		UserEntity receiver = userRepository.findByIdAndRoleAndDeletedAtIsNull(
+						request.targetUserId(), UserRole.PROFISSIONAL)
+				.filter(user -> user.isOnboardingCompleted())
+				.or(() -> userRepository.findProfilesForDiscovery(requesterId, UserRole.PROFISSIONAL).stream()
+						.filter(user -> user.getId().equals(request.targetUserId()))
+						.findFirst())
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "USER_NOT_FOUND",
 						"Perfil não encontrado."));
 		String message = request.message() == null || request.message().isBlank()
@@ -126,15 +131,20 @@ public class ConnectionServiceImpl implements ConnectionService {
 
 	@Override
 	@Transactional(readOnly = true)
-	public List<ConnectionResponse> connections(UUID userId) {
-		return connectionRepository.findForUser(userId, ConnectionStatus.ACEITA).stream()
-				.map(connection -> response(connection, userId))
-				.toList();
+	public ConnectionPageResponse connections(UUID userId, int page, int size) {
+		validatePage(page, size);
+		var result = connectionRepository.findForUserPage(
+				userId, ConnectionStatus.ACEITA,
+				PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt")));
+		return new ConnectionPageResponse(
+				result.getContent().stream().map(connection -> response(connection, userId)).toList(),
+				result.getTotalElements(), page, size);
 	}
 
 	@Override
 	@Transactional(readOnly = true)
-	public List<ConnectionResponse> requests(UUID userId, String direction) {
+	public ConnectionPageResponse requests(UUID userId, String direction, int page, int size) {
+		validatePage(page, size);
 		if (!"received".equals(direction) && !"sent".equals(direction)) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_DIRECTION",
 					"Direção deve ser 'received' ou 'sent'.");
@@ -142,12 +152,24 @@ public class ConnectionServiceImpl implements ConnectionService {
 		UserRole requiredRole = "received".equals(direction) ? UserRole.PROFISSIONAL : UserRole.CLIENTE;
 		requireRole(getActiveUser(userId), requiredRole,
 				"Profissionais consultam solicitações recebidas; clientes consultam as enviadas.");
-		return connectionRepository.findForUser(userId, ConnectionStatus.PENDENTE).stream()
+		var result = connectionRepository.findForUserPage(
+				userId, ConnectionStatus.PENDENTE,
+				PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt")));
+		return new ConnectionPageResponse(
+				result.getContent().stream()
 				.filter(connection -> "received".equals(direction)
 						? connection.getReceiver().getId().equals(userId)
 						: connection.getRequester().getId().equals(userId))
 				.map(connection -> response(connection, userId))
-				.toList();
+				.toList(),
+				result.getTotalElements(), page, size);
+	}
+
+	private void validatePage(int page, int size) {
+		if (page < 0 || size < 1 || size > 100) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PAGE",
+					"Página deve ser positiva e o tamanho deve estar entre 1 e 100.");
+		}
 	}
 
 	private void requirePending(ConnectionEntity connection) {

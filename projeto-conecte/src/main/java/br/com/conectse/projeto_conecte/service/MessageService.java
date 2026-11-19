@@ -6,12 +6,13 @@ import java.util.UUID;
 import br.com.conectse.projeto_conecte.dto.message.ConversationResponse;
 import br.com.conectse.projeto_conecte.dto.message.MessagePageResponse;
 import br.com.conectse.projeto_conecte.dto.message.MessageResponse;
+import br.com.conectse.projeto_conecte.dto.message.ConversationPageResponse;
 
 public interface MessageService {
 
 	ConversationResponse openConversation(UUID userId, UUID targetUserId);
 
-	List<ConversationResponse> conversations(UUID userId, Boolean unread, String query, int page, int size);
+	ConversationPageResponse conversations(UUID userId, Boolean unread, String query, int page, int size);
 
 	MessagePageResponse messages(UUID userId, UUID conversationId, int page, int size);
 

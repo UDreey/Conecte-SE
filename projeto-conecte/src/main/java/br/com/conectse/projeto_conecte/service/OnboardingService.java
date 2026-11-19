@@ -16,4 +16,8 @@ public interface OnboardingService {
 	MeResponse updateSkills(UUID userId, SkillsStepRequest request);
 
 	MeResponse updateNeeds(UUID userId, NeedsStepRequest request);
+
+	void deleteAccount(UUID userId);
+
+	MeResponse uploadPhoto(UUID userId, byte[] content, String originalFilename);
 }

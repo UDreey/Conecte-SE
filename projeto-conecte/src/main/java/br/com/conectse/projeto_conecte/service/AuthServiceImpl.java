@@ -9,6 +9,7 @@ import java.time.Instant;
 import java.util.Base64;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -53,8 +54,18 @@ public class AuthServiceImpl implements AuthService {
 	@Override
 	@Transactional
 	public AuthSessionResponse register(RegisterRequest request) {
+		return register(request, "unknown");
+	}
+
+	@Override
+	@Transactional
+	public AuthSessionResponse register(RegisterRequest request, String clientAddress) {
+		loginRateLimiter.check("register-ip:" + clientAddress);
+		loginRateLimiter.check("register-email:" + normalizeEmail(request.email()));
 		String email = normalizeEmail(request.email());
 		if (userRepository.existsByEmailIgnoreCase(email)) {
+			loginRateLimiter.recordFailure("register-ip:" + clientAddress);
+			loginRateLimiter.recordFailure("register-email:" + email);
 			throw new ApiException(HttpStatus.CONFLICT, "EMAIL_ALREADY_EXISTS",
 					"Este e-mail já está cadastrado.");
 		}
@@ -66,6 +77,8 @@ public class AuthServiceImpl implements AuthService {
 				clock.instant(),
 				request.termsVersion().trim());
 		userRepository.save(user);
+		loginRateLimiter.recordSuccess("register-ip:" + clientAddress);
+		loginRateLimiter.recordSuccess("register-email:" + email);
 		return issueSession(user);
 	}
 
@@ -73,33 +86,71 @@ public class AuthServiceImpl implements AuthService {
 	@Transactional
 	public AuthSessionResponse login(LoginRequest request, String clientAddress) {
 		String email = normalizeEmail(request.email());
-		String rateLimitKey = clientAddress + ":" + email;
-		loginRateLimiter.check(rateLimitKey);
+		String ipKey = "login-ip:" + clientAddress;
+		String emailKey = "login-email:" + email;
+		loginRateLimiter.check(ipKey);
+		loginRateLimiter.check(emailKey);
 		UserEntity user = userRepository.findByEmailIgnoreCase(email)
 				.filter(candidate -> candidate.getDeletedAt() == null)
 				.orElse(null);
 		if (user == null || !passwordEncoder.matches(request.password(), user.getPasswordHash())) {
-			loginRateLimiter.recordFailure(rateLimitKey);
+			loginRateLimiter.recordFailure(ipKey);
+			loginRateLimiter.recordFailure(emailKey);
 			throw new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS",
 					"E-mail ou senha inválidos.");
 		}
-		loginRateLimiter.recordSuccess(rateLimitKey);
+		loginRateLimiter.recordSuccess(ipKey);
+		loginRateLimiter.recordSuccess(emailKey);
 		return issueSession(user);
 	}
 
 	@Override
-	@Transactional
+	@Transactional(noRollbackFor = ApiException.class)
 	public AuthSessionResponse refresh(RefreshRequest request) {
+		return refresh(request, "unknown");
+	}
+
+	@Override
+	@Transactional(noRollbackFor = ApiException.class)
+	public AuthSessionResponse refresh(RefreshRequest request, String clientAddress) {
+		String rateLimitKey = "refresh-ip:" + clientAddress;
+		loginRateLimiter.check(rateLimitKey);
 		Instant now = clock.instant();
 		RefreshTokenEntity current = refreshTokenRepository.findByTokenHashForUpdate(hashToken(request.refreshToken()))
-				.filter(token -> token.isActiveAt(now))
-				.orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_REFRESH_TOKEN",
-						"Token de renovação inválido ou expirado."));
+				.orElseGet(() -> null);
+		if (current == null) {
+			loginRateLimiter.recordFailure(rateLimitKey);
+			throw new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_REFRESH_TOKEN",
+					"Token de renovação inválido ou expirado.");
+		}
+		if (!current.isActiveAt(now)) {
+			if (current.isRevoked()) {
+				refreshTokenRepository.findAllByUserIdForUpdate(current.getUserId())
+						.forEach(token -> token.revoke(now));
+			}
+			loginRateLimiter.recordFailure(rateLimitKey);
+			throw new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_REFRESH_TOKEN",
+					"Token de renovação inválido ou expirado.");
+		}
 		UserEntity user = userRepository.findByIdAndDeletedAtIsNull(current.getUserId())
-				.orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_REFRESH_TOKEN",
-						"Token de renovação inválido ou expirado."));
+				.orElseGet(() -> null);
+		if (user == null) {
+			loginRateLimiter.recordFailure(rateLimitKey);
+			throw new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_REFRESH_TOKEN",
+					"Token de renovação inválido ou expirado.");
+		}
 		current.revoke(now);
-		return issueSession(user);
+		AuthSessionResponse session = issueSession(user);
+		loginRateLimiter.recordSuccess(rateLimitKey);
+		return session;
+	}
+
+	@Scheduled(fixedDelayString = "${app.security.refresh-cleanup-delay-ms:3600000}")
+	@Transactional
+	public void cleanupRefreshTokens() {
+		Instant now = clock.instant();
+		refreshTokenRepository.deleteByExpiresAtBefore(now);
+		refreshTokenRepository.deleteByRevokedAtIsNotNull();
 	}
 
 	@Override
