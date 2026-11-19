@@ -13,6 +13,7 @@ import org.springframework.security.web.authentication.WebAuthenticationDetailsS
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import br.com.conectse.projeto_conecte.repository.UserRepository;
+import java.time.Instant;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
@@ -49,6 +50,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 			var user = userRepository.findByIdAndDeletedAtIsNull(userId).orElseThrow(
 					() -> new IllegalArgumentException("Usuário não encontrado."));
 			var principal = new AuthenticatedUser(user.getId(), user.getEmail(), user.getPasswordHash());
+			if (user.getLastSeenAt() == null
+					|| user.getLastSeenAt().isBefore(java.time.Clock.systemUTC().instant().minusSeconds(300))) {
+				user.markSeen(java.time.Clock.systemUTC().instant());
+				userRepository.save(user);
+			}
 			var authentication = new UsernamePasswordAuthenticationToken(
 					principal, null, principal.getAuthorities());
 			authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));

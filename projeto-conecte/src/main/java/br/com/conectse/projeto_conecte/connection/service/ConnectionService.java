@@ -1,8 +1,8 @@
 package br.com.conectse.projeto_conecte.connection.service;
 
-import java.util.List;
 import java.util.UUID;
 
+import br.com.conectse.projeto_conecte.connection.dto.ConnectionPageResponse;
 import br.com.conectse.projeto_conecte.connection.dto.ConnectionRequest;
 import br.com.conectse.projeto_conecte.connection.dto.ConnectionResponse;
 
@@ -18,7 +18,7 @@ public interface ConnectionService {
 
 	void remove(UUID userId, UUID connectionId);
 
-	List<ConnectionResponse> connections(UUID userId);
+	ConnectionPageResponse connections(UUID userId, int page, int size);
 
-	List<ConnectionResponse> requests(UUID userId, String direction);
+	ConnectionPageResponse requests(UUID userId, String direction, int page, int size);
 }

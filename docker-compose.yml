@@ -1,0 +1,29 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: conectese
+      POSTGRES_USER: conectese
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-conectese}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+  api:
+    build:
+      context: ./projeto-conecte
+      dockerfile: Dockerfile
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:postgresql://postgres:5432/conectese
+      DB_USERNAME: conectese
+      DB_PASSWORD: ${DB_PASSWORD:-conectese}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET deve ser definido}
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres
+
+volumes:
+  postgres-data:

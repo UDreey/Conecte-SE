@@ -14,12 +14,6 @@ import br.com.conectse.projeto_conecte.exception.ApiException;
 @Service
 public class ContentModerationService {
 
-	private static final Set<String> DEFAULT_BLOCKED_PHRASES = Set.of(
-			"nudez explícita", "conteúdo sexual explícito", "pornografia",
-			"violência explícita", "assassinato", "tortura",
-			"discurso discriminatório", "discurso de ódio", "racismo", "xenofobia",
-			"homofobia", "transfobia");
-
 	private final Set<String> blockedPhrases;
 
 	public ContentModerationService(@Value("${app.moderation.blocked-terms:}") String configuredPhrases) {
@@ -28,9 +22,7 @@ public class ContentModerationService {
 				.filter(phrase -> !phrase.isBlank())
 				.map(this::normalize)
 				.collect(Collectors.toSet());
-		this.blockedPhrases = java.util.stream.Stream.concat(
-				DEFAULT_BLOCKED_PHRASES.stream().map(this::normalize), configured.stream())
-				.collect(Collectors.toUnmodifiableSet());
+		this.blockedPhrases = java.util.Collections.unmodifiableSet(configured);
 	}
 
 	public void requireAllowed(String content) {
@@ -38,7 +30,9 @@ public class ContentModerationService {
 			return;
 		}
 		String normalizedContent = normalize(content);
-		if (blockedPhrases.stream().anyMatch(normalizedContent::contains)) {
+		if (blockedPhrases.stream().anyMatch(phrase ->
+				normalizedContent.matches(".*(^|[^a-z0-9])" + java.util.regex.Pattern.quote(phrase)
+						+ "([^a-z0-9]|$).*"))) {
 			throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "CONTENT_NOT_ALLOWED",
 					"Este conteúdo não pode ser publicado. Revise o texto e tente novamente.");
 		}

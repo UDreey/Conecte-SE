@@ -7,6 +7,8 @@ import java.util.Map;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -43,6 +45,19 @@ public class ApiExceptionHandler {
 	@ExceptionHandler(HttpMessageNotReadableException.class)
 	public ResponseEntity<ApiErrorResponse> handleUnreadableMessage() {
 		return response(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "O corpo da requisição está inválido.", Map.of());
+	}
+
+	@ExceptionHandler(DataIntegrityViolationException.class)
+	public ResponseEntity<ApiErrorResponse> handleDataIntegrity(DataIntegrityViolationException exception) {
+		LOGGER.warn("Violação de integridade ao processar a requisição.", exception);
+		return response(HttpStatus.CONFLICT, "DATA_CONFLICT",
+				"O recurso viola uma restrição única ou de integridade.", Map.of());
+	}
+
+	@ExceptionHandler(OptimisticLockingFailureException.class)
+	public ResponseEntity<ApiErrorResponse> handleOptimisticLock(OptimisticLockingFailureException exception) {
+		return response(HttpStatus.CONFLICT, "CONCURRENT_UPDATE",
+				"O recurso foi alterado por outra requisição. Tente novamente.", Map.of());
 	}
 
 	@ExceptionHandler(Exception.class)

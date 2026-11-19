@@ -29,6 +29,12 @@ public class SecurityConfig {
 		return http
 				.csrf(csrf -> csrf.disable())
 				.cors(Customizer.withDefaults())
+				.headers(headers -> headers
+						.frameOptions(frame -> frame.deny())
+						.contentTypeOptions(Customizer.withDefaults())
+						.httpStrictTransportSecurity(hsts -> hsts
+								.includeSubDomains(true)
+								.preload(true)))
 				.formLogin(form -> form.disable())
 				.httpBasic(basic -> basic.disable())
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

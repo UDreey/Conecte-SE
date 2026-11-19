@@ -10,6 +10,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,6 +44,7 @@ public class OnboardingServiceImpl implements OnboardingService {
 	private final Clock clock;
 	private final int minimumAge;
 	private final ContentModerationService contentModerationService;
+	private final java.nio.file.Path uploadDir;
 
 	public OnboardingServiceImpl(
 			UserRepository userRepository,
@@ -53,7 +55,24 @@ public class OnboardingServiceImpl implements OnboardingService {
 			GoalRepository goalRepository,
 			Clock clock,
 			ContentModerationService contentModerationService,
-			@Value("${app.profile.minimum-age:50}") int minimumAge) {
+			int minimumAge) {
+		this(userRepository, profileRepository, cityRepository, areaRepository, skillRepository,
+				goalRepository, clock, contentModerationService, minimumAge,
+				System.getProperty("java.io.tmpdir") + "/conecte-se/photos");
+	}
+
+	@Autowired
+	public OnboardingServiceImpl(
+			UserRepository userRepository,
+			UserProfileRepository profileRepository,
+			CityRepository cityRepository,
+			AreaRepository areaRepository,
+			SkillRepository skillRepository,
+			GoalRepository goalRepository,
+			Clock clock,
+			ContentModerationService contentModerationService,
+			@Value("${app.profile.minimum-age:50}") int minimumAge,
+			@Value("${app.profile.photo-directory:${java.io.tmpdir}/conecte-se/photos}") String photoDirectory) {
 		this.userRepository = userRepository;
 		this.profileRepository = profileRepository;
 		this.cityRepository = cityRepository;
@@ -63,6 +82,7 @@ public class OnboardingServiceImpl implements OnboardingService {
 		this.clock = clock;
 		this.contentModerationService = contentModerationService;
 		this.minimumAge = minimumAge;
+		this.uploadDir = java.nio.file.Path.of(photoDirectory);
 	}
 
 	@Override
@@ -151,6 +171,51 @@ public class OnboardingServiceImpl implements OnboardingService {
 		user.advanceOnboarding((short) 4);
 		userRepository.save(user);
 		return toResponse(user);
+	}
+
+	@Override
+	@Transactional
+	public void deleteAccount(UUID userId) {
+		UserEntity user = getUser(userId);
+		user.delete(clock.instant());
+		userRepository.saveAndFlush(user);
+	}
+
+	@Override
+	@Transactional
+	public MeResponse uploadPhoto(UUID userId, byte[] content, String originalFilename) {
+		if (content.length > 5 * 1024 * 1024) {
+			throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "PHOTO_TOO_LARGE",
+					"A foto deve ter no máximo 5 MB.");
+		}
+		UserEntity user = getUser(userId);
+		UserProfileEntity profile = profileRepository.findByUserId(userId)
+				.orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "PROFILE_REQUIRED",
+						"Conclua primeiro a etapa do perfil."));
+		try {
+			java.nio.file.Files.createDirectories(uploadDir);
+			String extension = "";
+			if (originalFilename != null) {
+				int dot = originalFilename.lastIndexOf('.');
+				if (dot >= 0) {
+					String candidate = originalFilename.substring(dot).toLowerCase(java.util.Locale.ROOT);
+					if (candidate.matches("\\.(jpg|jpeg|png|webp)")) {
+						extension = candidate;
+					}
+				}
+			}
+			if (extension.isEmpty()) {
+				throw new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "INVALID_PHOTO",
+						"Envie uma imagem JPG, PNG ou WebP.");
+			}
+			String fileName = userId + "-" + java.util.UUID.randomUUID() + extension;
+			java.nio.file.Files.write(uploadDir.resolve(fileName), content);
+			profile.updatePhotoPath(fileName);
+			profileRepository.save(profile);
+			return toResponse(user);
+		} catch (java.io.IOException exception) {
+			throw new IllegalStateException("Não foi possível armazenar a foto.", exception);
+		}
 	}
 
 	private Set<AreaEntity> findAreas(java.util.List<Long> ids) {

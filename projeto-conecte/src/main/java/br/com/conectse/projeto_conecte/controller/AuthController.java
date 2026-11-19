@@ -25,8 +25,10 @@ public class AuthController {
 	}
 
 	@PostMapping("/register")
-	public ResponseEntity<AuthSessionResponse> register(@Valid @RequestBody RegisterRequest request) {
-		return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(request));
+	public ResponseEntity<AuthSessionResponse> register(
+			@Valid @RequestBody RegisterRequest request, HttpServletRequest servletRequest) {
+		return ResponseEntity.status(HttpStatus.CREATED)
+				.body(authService.register(request, servletRequest.getRemoteAddr()));
 	}
 
 	@PostMapping("/login")
@@ -35,8 +37,9 @@ public class AuthController {
 	}
 
 	@PostMapping("/refresh")
-	public AuthSessionResponse refresh(@Valid @RequestBody RefreshRequest request) {
-		return authService.refresh(request);
+	public AuthSessionResponse refresh(
+			@Valid @RequestBody RefreshRequest request, HttpServletRequest servletRequest) {
+		return authService.refresh(request, servletRequest.getRemoteAddr());
 	}
 
 	@PostMapping("/logout")

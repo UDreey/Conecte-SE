@@ -182,9 +182,11 @@ public class AiServiceImpl implements AiService {
 			throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "SELF_AI_REQUEST",
 					"Escolha outra pessoa para gerar esta sugestão.");
 		}
-		return userRepository.findProfilesForDiscovery(viewer.getId(), UserRole.PROFISSIONAL).stream()
-				.filter(user -> user.getId().equals(targetUserId))
-				.findFirst()
+		return userRepository.findByIdAndRoleAndDeletedAtIsNull(targetUserId, UserRole.PROFISSIONAL)
+				.filter(UserEntity::isOnboardingCompleted)
+				.or(() -> userRepository.findProfilesForDiscovery(viewer.getId(), UserRole.PROFISSIONAL).stream()
+						.filter(user -> user.getId().equals(targetUserId))
+						.findFirst())
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "Perfil não encontrado."));
 	}
 

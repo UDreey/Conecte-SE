@@ -8,10 +8,12 @@ import br.com.conectse.projeto_conecte.dto.auth.RegisterRequest;
 public interface AuthService {
 
 	AuthSessionResponse register(RegisterRequest request);
+	AuthSessionResponse register(RegisterRequest request, String clientAddress);
 
 	AuthSessionResponse login(LoginRequest request, String clientAddress);
 
 	AuthSessionResponse refresh(RefreshRequest request);
+	AuthSessionResponse refresh(RefreshRequest request, String clientAddress);
 
 	void logout(RefreshRequest request);
 }

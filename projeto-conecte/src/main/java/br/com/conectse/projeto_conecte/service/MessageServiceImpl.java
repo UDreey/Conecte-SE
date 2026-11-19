@@ -12,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import br.com.conectse.projeto_conecte.dto.message.ConversationResponse;
+import br.com.conectse.projeto_conecte.dto.message.ConversationPageResponse;
 import br.com.conectse.projeto_conecte.dto.message.MessagePageResponse;
 import br.com.conectse.projeto_conecte.dto.message.MessageResponse;
 import br.com.conectse.projeto_conecte.exception.ApiException;
@@ -68,10 +69,12 @@ public class MessageServiceImpl implements MessageService {
 
 	@Override
 	@Transactional(readOnly = true)
-	public List<ConversationResponse> conversations(UUID userId, Boolean unread, String query, int page, int size) {
+	public ConversationPageResponse conversations(UUID userId, Boolean unread, String query, int page, int size) {
 		validatePage(page, size);
 		String normalizedQuery = query == null ? null : query.trim().toLowerCase(java.util.Locale.ROOT);
-		return conversationRepository.findAllByParticipants_Id(userId).stream()
+		var result = conversationRepository.findAllByParticipants_IdAndParticipants_DeletedAtIsNull(
+				userId, PageRequest.of(page, size));
+		var content = result.getContent().stream()
 				.map(conversation -> toConversation(conversation, userId))
 				.filter(conversation -> unread == null || !unread || conversation.unreadCount() > 0)
 				.filter(conversation -> normalizedQuery == null || normalizedQuery.isBlank()
@@ -79,9 +82,8 @@ public class MessageServiceImpl implements MessageService {
 				.sorted(Comparator.comparing(
 						(ConversationResponse conversation) -> conversation.lastMessageAt() == null
 								? java.time.Instant.MIN : conversation.lastMessageAt()).reversed())
-				.skip((long) page * size)
-				.limit(size)
 				.toList();
+		return new ConversationPageResponse(content, result.getTotalElements(), page, size);
 	}
 
 	@Override

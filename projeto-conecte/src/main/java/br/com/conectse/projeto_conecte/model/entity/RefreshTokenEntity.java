@@ -12,6 +12,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 @Entity
 @Table(name = "refresh_tokens")
@@ -37,6 +38,9 @@ public class RefreshTokenEntity {
 	@Column(name = "revoked_at")
 	private Instant revokedAt;
 
+	@Version
+	private long version;
+
 	protected RefreshTokenEntity() {
 	}
 
@@ -57,5 +61,17 @@ public class RefreshTokenEntity {
 
 	public UUID getUserId() {
 		return user.getId();
+	}
+
+	public boolean isRevoked() {
+		return revokedAt != null;
+	}
+
+	public Instant getRevokedAt() {
+		return revokedAt;
+	}
+
+	public Instant getExpiresAt() {
+		return expiresAt;
 	}
 }

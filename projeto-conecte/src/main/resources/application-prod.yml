@@ -8,3 +8,12 @@ logging:
   level:
     root: INFO
     br.com.conectse.projeto_conecte: INFO
+
+server:
+  forward-headers-strategy: framework
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
