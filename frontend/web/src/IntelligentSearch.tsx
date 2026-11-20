@@ -67,7 +67,7 @@ export default function IntelligentSearchPage({ me, onOpenProfile }: Props) {
     finally { setConnectingId(null) }
   }
 
-  return <div className="smart-search-page"><header className="smart-search-page-header"><h1>Busca Inteligente</h1><span className="smart-search-header-avatar" aria-label={me.profile?.displayName || me.fullName}>{initials(me.profile?.displayName || me.fullName)}</span></header><section className="smart-search" aria-label="Busca Inteligente">
+  return <div className="smart-search-page"><section className="smart-search" aria-label="Busca Inteligente">
     <aside className="smart-search-history">
       <div className="smart-search-history-head"><h1>Buscas</h1><button type="button" onClick={() => { setSelectedId(null); setError('') }}>+ Nova busca</button></div>
       <div className="smart-search-history-card">

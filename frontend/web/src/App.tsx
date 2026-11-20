@@ -25,7 +25,20 @@ const roleName = (role: Role) => role === 'PROFISSIONAL' ? 'Profissional' : 'Cli
 const initials = (name: string) => name.split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase()
 
 function Brand() {
-  return <span className="brand"><span className="brand-mark" aria-hidden="true"><i/><i/><i/></span><strong>Conecte-<b>SE</b> <em>50+</em></strong></span>
+  return <span className="brand"><img className="brand-logo" src="/app-icon-square.png" alt="" width="44" height="44" /><strong>Conecte-<b>SE</b> <em>50+</em></strong></span>
+}
+
+type NavIconName = 'people' | 'search' | 'connections' | 'messages' | 'profile'
+const navIconPaths: Record<NavIconName, string> = {
+  people: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75',
+  search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16 M21 21l-4.35-4.35 M8 11h6 M11 8v6',
+  connections: 'M8 12h8 M12 8l4 4-4 4 M19 5a3 3 0 1 0 0 6 M5 13a3 3 0 1 0 0 6',
+  messages: 'M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z M8 9h8 M8 13h5',
+  profile: 'M20 21a8 8 0 0 0-16 0 M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10',
+}
+
+function NavIcon({ name }: { name: NavIconName }) {
+  return <svg className="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d={navIconPaths[name]} /></svg>
 }
 
 function Avatar({ name, large = false }: { name: string; large?: boolean }) {
@@ -316,5 +329,32 @@ export default function App() {
   if (!me.onboardingCompleted) return <Onboarding me={me} onUpdate={setMe} />
 
   const activePage = me.role === 'PROFISSIONAL' && (page === 'discover' || page === 'intelligent-search') ? 'connections' : page
-  return <div className={`app-shell ${activePage === 'intelligent-search' && !profileId ? 'smart-search-route' : ''}`}><header className="app-header"><Brand/><nav aria-label="Navegação principal">{me.role === 'CLIENTE' && <button className={activePage === 'discover' ? 'active' : ''} onClick={() => navigate('/discover')}>Descobrir</button>}{me.role === 'CLIENTE' && <button className={activePage === 'intelligent-search' ? 'active' : ''} onClick={() => navigate('/intelligent-search')}>Busca Inteligente</button>}<button className={activePage === 'connections' ? 'active' : ''} onClick={() => navigate('/connections')}>Conexões</button><button className={activePage === 'messages' ? 'active' : ''} onClick={() => navigate('/messages')}>Mensagens</button><button className={activePage === 'profile' ? 'active' : ''} onClick={() => navigate('/profile')}>Meu perfil</button></nav><button className="signout" onClick={() => void signOut()}>Sair</button></header><main className="app-main">{profileId ? <ProfileDetail id={profileId} me={me} onBack={() => navigate(profileBack)} onMessage={openMessages} backLabel={profileBack === '/intelligent-search' ? 'Busca Inteligente' : 'busca'}/> : activePage === 'intelligent-search' ? <IntelligentSearchPage me={me} onOpenProfile={id => { setProfileBack('/intelligent-search'); navigate(`/users/${id}`) }}/> : activePage === 'discover' ? <Discover me={me} onOpen={id => { setProfileBack('/discover'); navigate(`/users/${id}`) }}/> : activePage === 'connections' ? <Connections me={me} onMessage={openMessages}/> : activePage === 'messages' ? <Messages me={me} targetId={messageTarget}/> : <MyProfile me={me} onUpdate={setMe}/>}</main><footer className="app-footer">Conecte-SE 50+ · Sergipe</footer></div>
+  const displayName = me.profile?.displayName || me.fullName
+  const pageTitle = profileId ? 'Perfil' : ({ discover: 'Pessoas', 'intelligent-search': 'Busca Inteligente', connections: 'Conexões', messages: 'Mensagens', profile: 'Meu perfil' } as const)[activePage]
+
+  return <div className="app-shell">
+    <aside className="app-sidebar">
+      <div className="sidebar-brand"><Brand/><small>Sua experiência conecta</small></div>
+      <nav aria-label="Navegação principal">
+        {me.role === 'CLIENTE' && <button className={activePage === 'discover' ? 'active' : ''} onClick={() => navigate('/discover')}><NavIcon name="people"/>Pessoas</button>}
+        {me.role === 'CLIENTE' && <button className={activePage === 'intelligent-search' ? 'active' : ''} onClick={() => navigate('/intelligent-search')}><NavIcon name="search"/>Busca Inteligente</button>}
+        <button className={activePage === 'connections' ? 'active' : ''} onClick={() => navigate('/connections')}><NavIcon name="connections"/>Conexões</button>
+        <button className={activePage === 'messages' ? 'active' : ''} onClick={() => navigate('/messages')}><NavIcon name="messages"/>Mensagens</button>
+        <button className={activePage === 'profile' ? 'active' : ''} onClick={() => navigate('/profile')}><NavIcon name="profile"/>Meu perfil</button>
+      </nav>
+      <div className="sidebar-account">
+        <Avatar name={displayName}/>
+        <span><strong>{displayName}</strong><small>{roleName(me.role)}</small></span>
+        <button className="signout" onClick={() => void signOut()}>Sair</button>
+      </div>
+    </aside>
+    <div className="app-workspace">
+      <header className="app-topbar">
+        <h1>{pageTitle}</h1>
+        <div className="topbar-actions"><span>Ajuda</span><button onClick={() => navigate('/profile')} aria-label="Abrir meu perfil">{initials(displayName)}</button></div>
+      </header>
+      <main className={`app-main ${activePage === 'intelligent-search' && !profileId ? 'smart-search-main' : ''}`}>{profileId ? <ProfileDetail id={profileId} me={me} onBack={() => navigate(profileBack)} onMessage={openMessages} backLabel={profileBack === '/intelligent-search' ? 'Busca Inteligente' : 'busca'}/> : activePage === 'intelligent-search' ? <IntelligentSearchPage me={me} onOpenProfile={id => { setProfileBack('/intelligent-search'); navigate(`/users/${id}`) }}/> : activePage === 'discover' ? <Discover me={me} onOpen={id => { setProfileBack('/discover'); navigate(`/users/${id}`) }}/> : activePage === 'connections' ? <Connections me={me} onMessage={openMessages}/> : activePage === 'messages' ? <Messages me={me} targetId={messageTarget}/> : <MyProfile me={me} onUpdate={setMe}/>}</main>
+      <footer className="app-footer">Conecte-SE 50+ · Sergipe</footer>
+    </div>
+  </div>
 }
