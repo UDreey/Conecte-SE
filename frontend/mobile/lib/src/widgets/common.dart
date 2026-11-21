@@ -60,7 +60,7 @@ class PageIntro extends StatelessWidget {
       Text(
         detail,
         style: const TextStyle(
-          color: Color(0xFF60726C),
+          color: appSecondaryText,
           fontSize: 15,
           height: 1.35,
         ),
@@ -83,8 +83,8 @@ class PersonAvatar extends StatelessWidget {
         .join();
     return CircleAvatar(
       radius: radius,
-      backgroundColor: brandMint,
-      foregroundColor: brandGreen,
+      backgroundColor: appAvatarCool,
+      foregroundColor: appAccentStrong,
       child: Text(
         initials,
         style: TextStyle(fontWeight: FontWeight.w800, fontSize: radius * .62),
@@ -101,19 +101,16 @@ class ErrorNotice extends StatelessWidget {
     width: double.infinity,
     padding: const EdgeInsets.all(13),
     decoration: BoxDecoration(
-      color: const Color(0xFFFFEDEA),
+      color: appErrorSoft,
       borderRadius: BorderRadius.circular(12),
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(Icons.error_outline, color: Color(0xFFA73528), size: 20),
+        const Icon(Icons.error_outline, color: appError, size: 20),
         const SizedBox(width: 9),
         Expanded(
-          child: Text(
-            message,
-            style: const TextStyle(color: Color(0xFF80291F)),
-          ),
+          child: Text(message, style: const TextStyle(color: appError)),
         ),
       ],
     ),
@@ -152,7 +149,7 @@ class EmptyState extends StatelessWidget {
           Text(
             detail,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Color(0xFF64766F), height: 1.4),
+            style: const TextStyle(color: appSecondaryText, height: 1.4),
           ),
         ],
       ),

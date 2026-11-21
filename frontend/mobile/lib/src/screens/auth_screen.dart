@@ -95,7 +95,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   style: const TextStyle(
                     fontSize: 16,
                     height: 1.5,
-                    color: Color(0xFF5E716A),
+                    color: appSecondaryText,
                   ),
                 ),
                 const SizedBox(height: 28),

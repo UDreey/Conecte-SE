@@ -341,7 +341,7 @@ class _ChoiceSection extends StatelessWidget {
           fontWeight: FontWeight.w700,
         ),
       ),
-      Text(subtitle, style: const TextStyle(color: Color(0xFF6B7B75))),
+      Text(subtitle, style: const TextStyle(color: appSecondaryText)),
       const SizedBox(height: 11),
       Wrap(
         spacing: 8,

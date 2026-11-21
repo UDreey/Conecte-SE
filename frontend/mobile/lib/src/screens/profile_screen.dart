@@ -43,7 +43,7 @@ class ProfileScreen extends StatelessWidget {
                   Text(
                     me.profile!.headline!,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: Color(0xFF586B65)),
+                    style: const TextStyle(color: appSecondaryText),
                   ),
                 if (me.profile?.city.isNotEmpty == true)
                   Padding(
@@ -98,7 +98,7 @@ class ProfileScreen extends StatelessWidget {
           tileColor: Colors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
-            side: const BorderSide(color: Color(0xFFE0E7E3)),
+            side: const BorderSide(color: appSeparator),
           ),
           leading: const Icon(Icons.mail_outline, color: brandGreen),
           title: const Text('E-mail'),
@@ -107,7 +107,7 @@ class ProfileScreen extends StatelessWidget {
         const SizedBox(height: 12),
         OutlinedButton.icon(
           style: OutlinedButton.styleFrom(
-            foregroundColor: const Color(0xFFA2372C),
+            foregroundColor: appError,
             minimumSize: const Size.fromHeight(50),
           ),
           onPressed: () => _confirmLogout(context),
@@ -118,7 +118,7 @@ class ProfileScreen extends StatelessWidget {
         const Center(
           child: Text(
             'Conecte-SE 50+ • versão 1.0.0',
-            style: TextStyle(fontSize: 12, color: Color(0xFF788780)),
+            style: TextStyle(fontSize: 12, color: appDisabled),
           ),
         ),
       ],

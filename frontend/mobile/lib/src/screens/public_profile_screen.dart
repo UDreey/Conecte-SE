@@ -134,10 +134,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                 Text(
                   _profile!.headline!,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    color: Color(0xFF5D7069),
-                  ),
+                  style: const TextStyle(fontSize: 16, color: appSecondaryText),
                 ),
               if (_profile!.city != null)
                 Padding(
@@ -260,7 +257,7 @@ class _Stat extends StatelessWidget {
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(15),
-      border: Border.all(color: const Color(0xFFE0E7E3)),
+      border: Border.all(color: appSeparator),
     ),
     child: Column(
       children: [
@@ -275,7 +272,7 @@ class _Stat extends StatelessWidget {
         Text(
           label,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 11, color: Color(0xFF64756F)),
+          style: const TextStyle(fontSize: 11, color: appSecondaryText),
         ),
       ],
     ),

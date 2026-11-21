@@ -176,7 +176,7 @@ class _ConnectionCard extends StatelessWidget {
                     '“${item.message}”',
                     style: const TextStyle(
                       fontStyle: FontStyle.italic,
-                      color: Color(0xFF52655F),
+                      color: appSecondaryText,
                     ),
                   ),
                 ),

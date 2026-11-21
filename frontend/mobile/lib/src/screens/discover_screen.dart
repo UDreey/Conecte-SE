@@ -184,7 +184,7 @@ class _PersonCard extends StatelessWidget {
                         Text(
                           person.headline!,
                           style: const TextStyle(
-                            color: Color(0xFF536761),
+                            color: appSecondaryText,
                             height: 1.3,
                           ),
                         ),
