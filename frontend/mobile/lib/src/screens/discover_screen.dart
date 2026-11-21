@@ -67,53 +67,46 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     child: ListView(
       padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
       children: [
-        const PageIntro(
-          'Descubra novas conexões',
-          'Pessoas para conhecer',
-          'Encontre profissionais pela experiência, área ou habilidade que você procura.',
+        const SectionIntro(
+          'Encontre pessoas',
+          'Conheça profissionais com interesses em comum.',
         ),
         const SizedBox(height: 20),
-        SearchBar(
+        TextField(
           controller: _search,
-          hintText: 'Ex.: artesanato, tecnologia, finanças...',
-          leading: const Icon(Icons.search),
-          trailing: [
-            if (_search.text.isNotEmpty)
-              IconButton(
-                onPressed: () {
-                  _search.clear();
-                  _load();
-                },
-                icon: const Icon(Icons.close),
-              ),
-          ],
+          textInputAction: TextInputAction.search,
+          onSubmitted: (value) {
+            _debounce?.cancel();
+            _load(value);
+          },
+          decoration: InputDecoration(
+            hintText: 'Buscar por nome ou interesse',
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: _search.text.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: 'Limpar busca',
+                    onPressed: () {
+                      _debounce?.cancel();
+                      _search.clear();
+                      _load();
+                    },
+                    icon: const Icon(Icons.close),
+                  ),
+          ),
           onChanged: (value) {
             setState(() {});
             _onSearch(value);
           },
         ),
-        const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: brandMint,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: const Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(Icons.auto_awesome, color: brandGreen),
-              SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Busca inteligente: escreva com suas palavras o tipo de ajuda que deseja encontrar.',
-                  style: TextStyle(color: brandInk, height: 1.35),
-                ),
-              ),
-            ],
-          ),
-        ),
         const SizedBox(height: 20),
+        Text(
+          _search.text.trim().isEmpty
+              ? 'Sugestões para você'
+              : 'Resultados da busca',
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+        const SizedBox(height: 10),
         if (_error != null) ErrorNotice(_error!),
         if (_loading)
           const Padding(

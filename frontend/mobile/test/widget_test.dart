@@ -91,7 +91,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('cliente acessa a busca inteligente em tela estreita', (
+  testWidgets('cliente navega entre início, pessoas, conversa e IA', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -126,6 +126,27 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(find.text('Olá, Maria!'), findsOneWidget);
+    await tester.tap(find.text('Explorar pessoas'));
+    await tester.pumpAndSettle();
+    expect(find.text('Encontre pessoas'), findsOneWidget);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Mensagens'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ana Ribeiro'));
+    await tester.pumpAndSettle();
+    expect(find.text('Conversa'), findsOneWidget);
+    expect(find.text('Escreva sua mensagem'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsOneWidget);
+    await tester.tap(find.text('Conversas'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ana Ribeiro'), findsOneWidget);
+
     await tester.tap(find.text('IA'));
     await tester.pumpAndSettle();
 
@@ -143,5 +164,18 @@ void main() {
 
 class _CatalogApi extends ApiClient {
   @override
-  Future<dynamic> get(String path) async => <dynamic>[];
+  Future<dynamic> get(String path) async {
+    if (path.startsWith('/recommendations') || path.contains('/messages?')) {
+      return <String, dynamic>{'content': <dynamic>[]};
+    }
+    if (path == '/conversations') {
+      return [
+        <String, dynamic>{'id': 'conversa-1', 'displayName': 'Ana Ribeiro'},
+      ];
+    }
+    return <dynamic>[];
+  }
+
+  @override
+  Future<dynamic> patch(String path, [Object? body]) async => null;
 }

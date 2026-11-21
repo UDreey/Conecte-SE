@@ -19,14 +19,38 @@ class Brand extends StatelessWidget {
         ),
       ),
       const SizedBox(width: 10),
-      Text(
-        'Conecte-SE',
-        style: TextStyle(
-          color: brandInk,
-          fontSize: compact ? 20 : 25,
-          fontWeight: FontWeight.w800,
-          letterSpacing: -.5,
+      Flexible(
+        child: Text(
+          'Conecte-SE',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: brandInk,
+            fontSize: compact ? 20 : 25,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -.5,
+          ),
         ),
+      ),
+    ],
+  );
+}
+
+class SectionIntro extends StatelessWidget {
+  const SectionIntro(this.title, this.detail, {super.key});
+  final String title;
+  final String detail;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(title, style: Theme.of(context).textTheme.headlineMedium),
+      const SizedBox(height: 4),
+      Text(
+        detail,
+        style: Theme.of(context).textTheme.bodyMedium
+            ?.copyWith(color: appSecondaryText),
       ),
     ],
   );

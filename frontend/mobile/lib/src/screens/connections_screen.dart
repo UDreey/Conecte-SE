@@ -6,8 +6,13 @@ import '../theme.dart';
 import '../widgets/common.dart';
 
 class ConnectionsScreen extends StatefulWidget {
-  const ConnectionsScreen({super.key, required this.controller});
+  const ConnectionsScreen({
+    super.key,
+    required this.controller,
+    required this.active,
+  });
   final AppController controller;
+  final bool active;
   @override
   State<ConnectionsScreen> createState() => _ConnectionsScreenState();
 }
@@ -15,23 +20,32 @@ class ConnectionsScreen extends StatefulWidget {
 class _ConnectionsScreenState extends State<ConnectionsScreen> {
   List<ConnectionModel> _accepted = const [];
   List<ConnectionModel> _pending = const [];
-  bool _loading = true;
+  bool _loading = false;
+  bool _loaded = false;
+  bool _acting = false;
   String? _error;
+  bool get _professional => widget.controller.me!.role == UserRole.profissional;
+
   @override
   void initState() {
     super.initState();
-    _load();
+    if (widget.active) _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant ConnectionsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active && !oldWidget.active && !_acting) _load();
   }
 
   Future<void> _load() async {
+    if (_loading) return;
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final direction = widget.controller.me!.role == UserRole.profissional
-          ? 'received'
-          : 'sent';
+      final direction = _professional ? 'received' : 'sent';
       final data = await Future.wait([
         widget.controller.api.get('/connections'),
         widget.controller.api.get('/connections/requests?direction=$direction'),
@@ -40,6 +54,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
         setState(() {
           _accepted = modelList(data[0], ConnectionModel.fromJson);
           _pending = modelList(data[1], ConnectionModel.fromJson);
+          _loaded = true;
         });
     } catch (error) {
       if (mounted) setState(() => _error = readableError(error));
@@ -48,48 +63,98 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
     }
   }
 
-  Future<void> _action(String id, String verb) async {
+  Future<void> _action(ConnectionModel item, String verb) async {
+    if (_acting || _loading) return;
+    setState(() {
+      _acting = true;
+      _error = null;
+    });
     try {
-      await widget.controller.api.patch('/connections/$id/$verb');
+      if (verb == 'remove') {
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Desfazer conexão?'),
+            content: Text(
+              'A conexão com ${item.displayName} e as mensagens da conversa serão removidas.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Manter conexão'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Desfazer conexão'),
+              ),
+            ],
+          ),
+        );
+        if (confirmed != true || !mounted) return;
+        await widget.controller.api.delete('/connections/${item.id}');
+      } else {
+        await widget.controller.api.patch('/connections/${item.id}/$verb');
+      }
+      if (!mounted) return;
+      setState(() {
+        _pending = _pending.where((entry) => entry.id != item.id).toList();
+        if (verb == 'remove') {
+          _accepted = _accepted.where((entry) => entry.id != item.id).toList();
+        }
+      });
       await _load();
     } catch (error) {
       if (mounted) setState(() => _error = readableError(error));
+    } finally {
+      if (mounted) setState(() => _acting = false);
     }
   }
 
   @override
   Widget build(BuildContext context) => RefreshIndicator(
-    onRefresh: _load,
+    onRefresh: () async {
+      if (!_acting) await _load();
+    },
     child: ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
       children: [
-        const PageIntro(
-          'Sua rede',
-          'Conexões',
+        const SectionIntro(
+          'Suas conexões',
           'Acompanhe solicitações e pessoas que já fazem parte da sua rede.',
         ),
         const SizedBox(height: 20),
         if (_error != null) ErrorNotice(_error!),
-        if (_loading)
+        if (_loading && !_loaded)
           const Padding(
             padding: EdgeInsets.all(48),
             child: Center(child: CircularProgressIndicator()),
           )
-        else ...[
-          if (_pending.isNotEmpty) ...[
-            const _SectionTitle('Solicitações'),
-            const SizedBox(height: 10),
+        else if (_loaded) ...[
+          _SectionTitle(
+            _professional
+                ? 'Solicitações pendentes recebidas'
+                : 'Solicitações pendentes enviadas',
+          ),
+          const SizedBox(height: 10),
+          if (_pending.isEmpty)
+            const EmptyState(
+              icon: Icons.schedule,
+              title: 'Nenhuma solicitação pendente',
+              detail: 'As novas solicitações aparecerão aqui.',
+            )
+          else
             ..._pending.map(
               (item) => _ConnectionCard(
                 item: item,
                 pending: true,
-                professional:
-                    widget.controller.me!.role == UserRole.profissional,
-                onAction: _action,
+                professional: _professional,
+                onAction: _acting || _loading
+                    ? null
+                    : (verb) => _action(item, verb),
               ),
             ),
-            const SizedBox(height: 22),
-          ],
+          const SizedBox(height: 22),
           const _SectionTitle('Conexões aceitas'),
           const SizedBox(height: 10),
           if (_accepted.isEmpty)
@@ -104,7 +169,9 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
                 item: item,
                 pending: false,
                 professional: false,
-                onAction: _action,
+                onAction: _acting || _loading
+                    ? null
+                    : (verb) => _action(item, verb),
               ),
             ),
         ],
@@ -123,7 +190,7 @@ class _ConnectionCard extends StatelessWidget {
   final ConnectionModel item;
   final bool pending;
   final bool professional;
-  final Future<void> Function(String, String) onAction;
+  final ValueChanged<String>? onAction;
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 10),
@@ -188,14 +255,18 @@ class _ConnectionCard extends StatelessWidget {
                     ? [
                         Expanded(
                           child: FilledButton(
-                            onPressed: () => onAction(item.id, 'accept'),
+                            onPressed: onAction == null
+                                ? null
+                                : () => onAction!('accept'),
                             child: const Text('Aceitar'),
                           ),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: OutlinedButton(
-                            onPressed: () => onAction(item.id, 'reject'),
+                            onPressed: onAction == null
+                                ? null
+                                : () => onAction!('reject'),
                             child: const Text('Recusar'),
                           ),
                         ),
@@ -203,11 +274,24 @@ class _ConnectionCard extends StatelessWidget {
                     : [
                         Expanded(
                           child: OutlinedButton(
-                            onPressed: () => onAction(item.id, 'cancel'),
+                            onPressed: onAction == null
+                                ? null
+                                : () => onAction!('cancel'),
                             child: const Text('Cancelar solicitação'),
                           ),
                         ),
                       ],
+              ),
+            ] else ...[
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerRight,
+                child: OutlinedButton(
+                  onPressed: onAction == null
+                      ? null
+                      : () => onAction!('remove'),
+                  child: const Text('Desfazer conexão'),
+                ),
               ),
             ],
           ],
