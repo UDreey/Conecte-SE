@@ -153,6 +153,17 @@ class UserCardModel {
     featuredSkills: stringList(json['featuredSkills']),
     favorited: json['favorited'] as bool? ?? false,
   );
+
+  Json toJson() => {
+    'id': id,
+    'displayName': displayName,
+    'headline': headline,
+    'city': city,
+    'miniBio': miniBio,
+    'compatibility': compatibility,
+    'featuredSkills': featuredSkills,
+    'favorited': favorited,
+  };
 }
 
 class PublicProfile {

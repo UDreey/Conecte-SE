@@ -4,9 +4,11 @@ import 'package:conecte_se_mobile/src/core/api_client.dart';
 import 'package:conecte_se_mobile/src/core/app_controller.dart';
 import 'package:conecte_se_mobile/src/core/models.dart';
 import 'package:conecte_se_mobile/src/screens/auth_screen.dart';
+import 'package:conecte_se_mobile/src/screens/home_shell.dart';
 import 'package:conecte_se_mobile/src/screens/onboarding_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   testWidgets('exibe a marca do aplicativo', (tester) async {
@@ -86,6 +88,55 @@ void main() {
     await tester.drag(find.byType(ListView), const Offset(0, -900));
     await tester.pumpAndSettle();
     expect(find.textContaining('Experiência que conecta.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('cliente acessa a busca inteligente em tela estreita', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = AppController(_CatalogApi())
+      ..me = const Me(
+        id: 'cliente-1',
+        fullName: 'Maria da Silva',
+        email: 'maria@example.com',
+        role: UserRole.cliente,
+        onboardingCompleted: true,
+        onboardingStep: 4,
+        areas: [],
+        skills: [],
+        goals: ['Aprender algo novo'],
+        profile: Profile(
+          displayName: 'Maria',
+          birthDate: '1960-01-01',
+          cityId: 1,
+          city: 'Aracaju',
+        ),
+      );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(),
+        home: HomeShell(controller: controller),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('IA'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Busca inteligente'), findsOneWidget);
+    expect(
+      find.text(
+        'Olá, sou seu assistente inteligente. Como posso ajudar você hoje?',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Escreva uma mensagem...'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

@@ -6,6 +6,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import 'connections_screen.dart';
 import 'discover_screen.dart';
+import 'intelligent_search_screen.dart';
 import 'messages_screen.dart';
 import 'profile_screen.dart';
 
@@ -26,6 +27,7 @@ class _HomeShellState extends State<HomeShell> {
       ConnectionsScreen(controller: widget.controller),
       MessagesScreen(controller: widget.controller),
       ProfileScreen(controller: widget.controller),
+      if (client) IntelligentSearchScreen(controller: widget.controller),
     ];
     final destinations = <NavigationDestination>[
       if (client)
@@ -49,16 +51,44 @@ class _HomeShellState extends State<HomeShell> {
         selectedIcon: Icon(Icons.person),
         label: 'Perfil',
       ),
+      if (client)
+        const NavigationDestination(
+          icon: Icon(Icons.chat_outlined),
+          selectedIcon: Icon(Icons.chat),
+          label: 'IA',
+        ),
     ];
     if (_index >= screens.length) _index = screens.length - 1;
+    final aiIndex = client ? screens.length - 1 : -1;
+    final showingAi = _index == aiIndex;
     return Scaffold(
       appBar: AppBar(
-        title: const Brand(compact: true),
+        title: showingAi
+            ? const Row(
+                children: [
+                  Brand(compact: true),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Busca inteligente',
+                      textAlign: TextAlign.end,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, color: appSecondaryText),
+                    ),
+                  ),
+                ],
+              )
+            : const Brand(compact: true),
         actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: PersonAvatar(widget.controller.me!.displayName, radius: 18),
-          ),
+          if (!showingAi)
+            Padding(
+              padding: const EdgeInsets.only(right: 16),
+              child: PersonAvatar(
+                widget.controller.me!.displayName,
+                radius: 18,
+              ),
+            ),
         ],
       ),
       body: IndexedStack(index: _index, children: screens),
