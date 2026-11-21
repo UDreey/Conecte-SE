@@ -238,7 +238,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           .map(
             (city) => DropdownMenuItem(
               value: city.id,
-              child: Text('${city.name} — ${city.stateCode}'),
+              child: Text(
+                '${city.name} — ${city.stateCode}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           )
           .toList(),

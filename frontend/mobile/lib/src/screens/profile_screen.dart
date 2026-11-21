@@ -230,7 +230,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           isExpanded: true,
           decoration: const InputDecoration(labelText: 'Cidade'),
           items: _cities
-              .map((c) => DropdownMenuItem(value: c.id, child: Text(c.name)))
+              .map(
+                (c) => DropdownMenuItem(
+                  value: c.id,
+                  child: Text(
+                    c.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              )
               .toList(),
           onChanged: (v) => _cityId = v,
         ),

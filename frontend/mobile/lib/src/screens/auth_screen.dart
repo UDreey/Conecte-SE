@@ -138,6 +138,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         const SizedBox(height: 14),
                         DropdownButtonFormField<UserRole>(
                           initialValue: _role,
+                          isExpanded: true,
                           decoration: const InputDecoration(
                             labelText: 'Quero participar como',
                             prefixIcon: Icon(Icons.people_outline),
@@ -145,12 +146,18 @@ class _AuthScreenState extends State<AuthScreen> {
                           items: const [
                             DropdownMenuItem(
                               value: UserRole.cliente,
-                              child: Text('Cliente — busco conhecimentos'),
+                              child: Text(
+                                'Cliente — busco conhecimentos',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
                             DropdownMenuItem(
                               value: UserRole.profissional,
                               child: Text(
                                 'Profissional — compartilho experiências',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
                           ],

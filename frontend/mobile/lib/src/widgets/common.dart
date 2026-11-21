@@ -9,14 +9,14 @@ class Brand extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Container(
-        width: compact ? 34 : 42,
-        height: compact ? 34 : 42,
-        decoration: BoxDecoration(
-          color: brandGreen,
-          borderRadius: BorderRadius.circular(13),
+      ClipRRect(
+        borderRadius: BorderRadius.circular(compact ? 10 : 13),
+        child: Image.asset(
+          'assets/images/app-icon-square.png',
+          width: compact ? 34 : 42,
+          height: compact ? 34 : 42,
+          fit: BoxFit.cover,
         ),
-        child: const Icon(Icons.hub_outlined, color: Colors.white),
       ),
       const SizedBox(width: 10),
       Text(
