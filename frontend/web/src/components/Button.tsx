@@ -1,0 +1,7 @@
+import type { ButtonHTMLAttributes } from 'react'
+type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: 'primary' | 'outline'
+}
+export function Button({ variant = 'primary', className = '', type = 'button', ...props }: Props) {
+  return <button {...props} type={type} className={`button ${variant} ${className}`.trim()} />
+}
