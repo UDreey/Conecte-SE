@@ -6,7 +6,7 @@ Frontend React/Vite integrado à API Spring Boot em `../../projeto-conecte`.
 
 1. Inicie PostgreSQL e configure `projeto-conecte/.env` a partir de `.env.example`.
 2. Inicie a API em `projeto-conecte` com `./mvnw.cmd spring-boot:run`.
-3. Nesta pasta, execute `npx.cmd pnpm@10.34.3 install --frozen-lockfile` e `npx.cmd pnpm@10.34.3 dev` no PowerShell. No macOS/Linux, use `npx` no lugar de `npx.cmd`.
+3. Nesta pasta, execute `npm.cmd ci` e `npm.cmd run dev` no PowerShell. No macOS/Linux, use `npm` no lugar de `npm.cmd`.
 4. Abra `http://localhost:3000`.
 
 O Vite encaminha `/api` para `http://localhost:8080`. Se a API estiver em outro endereço, defina `VITE_DEV_API_TARGET` antes de iniciar o Vite. Para publicar o frontend, sirva `/api/v1` pelo mesmo domínio com proxy reverso, ou defina `VITE_API_URL` para a URL completa da API e configure essa origem em `CORS_ALLOWED_ORIGINS`.
