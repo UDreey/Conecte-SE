@@ -1,4 +1,6 @@
-# Conecte-SE 50+ — API
+# Conecte-SE 50+
+
+O repositório contém a API Spring Boot em `projeto-conecte` e a aplicação web React em `frontend/web`. Consulte [as instruções do frontend](frontend/web/README.md) para executar a interface ligada à API.
 
 API para pessoas com **50 anos ou mais** em Sergipe trocarem experiências e conhecimentos.
 
@@ -12,6 +14,24 @@ API para pessoas com **50 anos ou mais** em Sergipe trocarem experiências e con
 ## Executar
 
 Requer JDK 17. Copie `projeto-conecte\.env.example` para `.env` e configure a senha do PostgreSQL e um `JWT_SECRET` aleatório com pelo menos 32 caracteres.
+
+O usuário definido em `DB_USERNAME` precisa poder criar tabelas no esquema usado pela conexão, pois o Flyway cria `flyway_schema_history` antes das migrações. Se o banco já existe e pertence a outro usuário, conecte-se **ao banco da aplicação** como administrador e conceda a permissão (substitua `conectese` pelo usuário configurado):
+
+```sql
+GRANT USAGE, CREATE ON SCHEMA public TO conectese;
+```
+
+Como alternativa, caso o usuário da aplicação tenha permissão `CREATE` no banco, crie um esquema próprio conectado como esse usuário e selecione-o em `projeto-conecte/.env`:
+
+```sql
+CREATE SCHEMA conectese;
+```
+
+```properties
+DB_URL=jdbc:postgresql://localhost:5432/conectese?currentSchema=conectese
+```
+
+Ajuste o nome do banco e do esquema conforme a instalação. O Flyway e o Hibernate usarão o esquema indicado por `currentSchema`.
 
 No PowerShell:
 
