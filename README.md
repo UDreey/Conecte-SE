@@ -1,6 +1,6 @@
 # Conecte-SE 50+
 
-O repositório contém a API Spring Boot em `projeto-conecte` e a aplicação web React em `frontend/web`. Consulte [as instruções do frontend](frontend/web/README.md) para executar a interface ligada à API.
+O repositório contém a API Spring Boot em `projeto-conecte` e a aplicação web React e mobile Flutter em `frontend`. Consulte [as instruções do frontend web](frontend/web/README.md) ou [as instruções do frontend mobile](frontend/mobile/README.md) para executar a interface ligada à API.
 
 API para pessoas com **50 anos ou mais** em Sergipe trocarem experiências e conhecimentos.
 
