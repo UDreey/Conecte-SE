@@ -50,10 +50,18 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
         widget.controller.api.get('/connections'),
         widget.controller.api.get('/connections/requests?direction=$direction'),
       ]);
+      final acceptedPage = data[0] as Json;
+      final pendingPage = data[1] as Json;
       if (mounted)
         setState(() {
-          _accepted = modelList(data[0], ConnectionModel.fromJson);
-          _pending = modelList(data[1], ConnectionModel.fromJson);
+          _accepted = modelList(
+            acceptedPage['content'],
+            ConnectionModel.fromJson,
+          );
+          _pending = modelList(
+            pendingPage['content'],
+            ConnectionModel.fromJson,
+          );
           _loaded = true;
         });
     } catch (error) {

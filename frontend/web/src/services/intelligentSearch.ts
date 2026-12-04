@@ -1,8 +1,8 @@
 import { api, type CompatibilityExplanation, type IntelligentSearch, type UserCard, type UserPage } from './api'
 
-const ignored = new Set(['quero', 'encontrar', 'alguem', 'ajude', 'ajudar', 'preciso', 'pessoa', 'pessoas', 'profissional', 'profissionais', 'para', 'com', 'uma', 'sobre', 'tenha', 'possa', 'fazer', 'gostaria', 'servico'])
+const ignored = new Set(['quero', 'encontrar', 'alguem', 'ajude', 'ajudar', 'preciso', 'pessoa', 'pessoas', 'profissional', 'profissionais', 'para', 'com', 'uma', 'sobre', 'tenha', 'possa', 'fazer', 'gostaria', 'servico', 'procuro', 'por', 'de', 'da', 'do', 'das', 'dos'])
 const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-const termsFrom = (query: string) => [...new Set(normalize(query).split(/[^a-z0-9]+/).filter(word => word.length >= 4 && !ignored.has(word)))].slice(0, 6)
+const termsFrom = (query: string) => [...new Set(normalize(query).split(/[^a-z0-9]+/).filter(word => word.length >= 2 && !ignored.has(word)))].slice(0, 6)
 const storageKey = (userId: string) => `conecte-se-smart-search:${userId}`
 const createId = () => typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
   ? crypto.randomUUID()

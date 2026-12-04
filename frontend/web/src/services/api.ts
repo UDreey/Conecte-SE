@@ -72,6 +72,7 @@ export type Connection = {
   createdAt: string
   person: { id: string; displayName: string; headline: string | null; city: string | null }
 }
+export type ConnectionPage = { content: Connection[]; totalElements: number; page: number; size: number }
 export type Conversation = {
   id: string
   otherUserId: string
@@ -80,6 +81,7 @@ export type Conversation = {
   lastMessageAt: string | null
   unreadCount: number
 }
+export type ConversationPage = { content: Conversation[]; totalElements: number; page: number; size: number }
 export type ChatMessage = { id: string; senderId: string; content: string; createdAt: string }
 export type MessagePage = { content: ChatMessage[]; totalElements: number; page: number; size: number }
 export type Experience = {
