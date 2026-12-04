@@ -48,10 +48,10 @@ class _MessagesScreenState extends State<MessagesScreen> {
     if (_loading) return;
     setState(() => _loading = true);
     try {
-      final data = await widget.controller.api.get('/conversations');
+      final data = await widget.controller.api.get('/conversations') as Json;
       if (mounted) {
         setState(() {
-          _items = modelList(data, ConversationModel.fromJson);
+          _items = modelList(data['content'], ConversationModel.fromJson);
           _error = null;
           _loaded = true;
         });

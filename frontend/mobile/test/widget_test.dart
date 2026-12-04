@@ -169,9 +169,11 @@ class _CatalogApi extends ApiClient {
       return <String, dynamic>{'content': <dynamic>[]};
     }
     if (path == '/conversations') {
-      return [
-        <String, dynamic>{'id': 'conversa-1', 'displayName': 'Ana Ribeiro'},
-      ];
+      return <String, dynamic>{
+        'content': [
+          <String, dynamic>{'id': 'conversa-1', 'displayName': 'Ana Ribeiro'},
+        ],
+      };
     }
     return <dynamic>[];
   }

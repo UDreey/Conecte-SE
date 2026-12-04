@@ -70,12 +70,19 @@ class _ConnectionsApi extends ApiClient {
   @override
   Future<dynamic> get(String path) async {
     if (path == '/connections') {
-      return [
-        if (removedPath == null) _connection('aceita', 'João Lima', 'ACEITA'),
-      ];
+      return <String, dynamic>{
+        'content': [
+          if (removedPath == null)
+            _connection('aceita', 'João Lima', 'ACEITA'),
+        ],
+      };
     }
     expect(path, '/connections/requests?direction=sent');
-    return [if (pending) _connection('pendente', 'Ana Ribeiro', 'PENDENTE')];
+    return <String, dynamic>{
+      'content': [
+        if (pending) _connection('pendente', 'Ana Ribeiro', 'PENDENTE'),
+      ],
+    };
   }
 
   @override

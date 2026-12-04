@@ -18,7 +18,7 @@ class ApiClient {
   static const _sessionKey = 'conecte-se-session';
   static const baseUrl = String.fromEnvironment(
     'API_URL',
-    defaultValue: 'http://192.168.10.62:8080/api/v1',
+    defaultValue: 'http://192.168.10.212:8080/api/v1',
   );
   final http.Client _client;
   Session? session;
